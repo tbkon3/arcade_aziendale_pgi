@@ -1,0 +1,17 @@
+# Stato locale del server
+dati/
+*.sqlite*
+*.db
+*.db-*
+*.log
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+node_modules/
+.vercel/
+*.zip
+.DS_Store
+Thumbs.db
