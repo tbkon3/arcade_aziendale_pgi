@@ -1,0 +1,27 @@
+# Vendicatori d’ufficio · Arcade
+
+Picchiaduro per i tornei aziendali. Puoi sfidare il PC, giocare sulla stessa tastiera o in rete, entrare in una rissa con 13 lottatori e seguire gli incontri come spettatore. I tornei supportano sia l’eliminazione diretta sia i gironi con qualificazione.
+
+## Avvio rapido
+
+Serve Node.js 22.20 o successivo. Il gioco usa SQLite integrato in Node e si avvia senza installare dipendenze.
+
+Su Windows apri **AVVIA.cmd** e scegli il PC locale oppure l’indirizzo della VPN. In alternativa esegui da terminale nella cartella del progetto
+
+```sh
+node server.cjs
+```
+
+Apri [il gioco in locale](http://127.0.0.1:8787). Al primo avvio, registrati con il codice **Primo amministratore** mostrato nel terminale. Condividi con i colleghi solo il codice **Invito colleghi** e il link della rete privata.
+
+## Gestione del server
+
+Mantieni attivo un solo processo Node durante gli incontri. Le partite in corso risiedono in memoria. Profili, tornei e risultati sono salvati in `dati/club.sqlite`. Conserva la cartella `dati` su disco persistente e fai un backup a server fermo prima di aggiornare.
+
+Il server gestisce anche l’accesso ai file di gioco. Pubblicare direttamente la cartella `public` esporrebbe i contenuti senza verifica dell’invito. Per la configurazione della VPN, HTTPS, i comandi e la gestione dei tornei consulta [la guida completa](LEGGIMI.md).
+
+## Test
+
+```sh
+node --test test/http.test.cjs test/stanze.test.cjs test/tornei.test.cjs test/voci.test.cjs
+```
