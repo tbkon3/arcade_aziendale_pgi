@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vendicatori d'ufficio: palestra delle mosse</title>
+    <style>
+      :root {
+        --bg: #101010;
+        --card: #202020;
+        --ink: #ffffff;
+        --dim: #bcbcbc;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(circle at 30% 0%, #343434, var(--bg) 60%);
+        color: var(--ink);
+        font:
+          16px/1.45 'Trebuchet MS',
+          Arial,
+          sans-serif;
+      }
+      header {
+        padding: 18px 20px 6px;
+        text-align: center;
+      }
+      h1 {
+        font:
+          44px/1.05 Impact,
+          'Arial Black',
+          sans-serif;
+        margin: 0;
+        color: #f97316;
+        text-shadow: 4px 4px 0 #101010;
+        letter-spacing: 1px;
+      }
+      header p {
+        color: var(--dim);
+        margin: 6px auto 4px;
+        max-width: 900px;
+        font-size: 15px;
+      }
+      #roster {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 10px 18px 12px;
+        max-width: 1500px;
+        margin: 0 auto;
+        scrollbar-width: thin;
+      }
+      #roster button {
+        flex: 0 0 auto;
+        width: 92px;
+        border: 3px solid #101010;
+        border-radius: 12px;
+        background: #303030;
+        color: #ffffff;
+        padding: 0 0 4px;
+        cursor: pointer;
+        font:
+          13px Impact,
+          sans-serif;
+        letter-spacing: 0.3px;
+      }
+      #roster button.on canvas {
+        background: #f97316;
+      }
+      #roster button canvas {
+        background: linear-gradient(135deg, #fff, #bebebe);
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 9px 9px 0 0;
+      }
+      #roster button.on {
+        background: #f97316;
+        color: #101010;
+        transform: translateY(-3px);
+        box-shadow: 0 4px 0 #090909;
+      }
+      #roster button:focus-visible,
+      .mv:focus-visible {
+        outline: 3px solid #f97316;
+        outline-offset: 2px;
+      }
+      .wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 16px;
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 0 18px 24px;
+      }
+      @media (max-width: 1000px) {
+        .wrap {
+          grid-template-columns: 1fr;
+        }
+      }
+      #stage {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border: 4px solid #101010;
+        border-radius: 16px;
+        background: #000;
+        box-shadow: 0 8px 0 #090909;
+      }
+      aside {
+        background: var(--card);
+        border: 4px solid #101010;
+        border-radius: 16px;
+        padding: 12px;
+        box-shadow: 0 8px 0 #090909;
+        align-self: start;
+      }
+      #info .nm {
+        font:
+          30px/1.05 Impact,
+          sans-serif;
+        text-shadow: 3px 3px 0 #101010;
+      }
+      #info .who {
+        color: var(--dim);
+        font-size: 14px;
+      }
+      #info .nick {
+        color: #ffa065;
+        font-style: italic;
+        font-weight: bold;
+        font-size: 14px;
+        margin: 4px 0 10px;
+      }
+      #moves {
+        display: grid;
+        gap: 6px;
+      }
+      .mv {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        text-align: left;
+        width: 100%;
+        min-height: 48px;
+        border: 3px solid #101010;
+        border-radius: 10px;
+        background: #303030;
+        color: var(--ink);
+        padding: 6px 10px;
+        cursor: pointer;
+        font: inherit;
+      }
+      .mv:hover {
+        background: #353535;
+      }
+      .mv .k {
+        flex: 0 0 auto;
+        min-width: 38px;
+        text-align: center;
+        border-radius: 6px;
+        background: #f97316;
+        color: #101010;
+        font:
+          16px Impact,
+          sans-serif;
+        padding: 2px 4px;
+      }
+      .mv .t b {
+        display: block;
+        font:
+          18px/1.1 Impact,
+          sans-serif;
+        font-weight: normal;
+        letter-spacing: 0.3px;
+      }
+      .mv .t small {
+        display: block;
+        color: var(--dim);
+        font-size: 13px;
+        line-height: 1.3;
+      }
+      .mv.sp {
+        background: #333333;
+      }
+      .mv.sp .k {
+        background: #eeeeee;
+      }
+      .mv.ul {
+        background: #482008;
+      }
+      .mv.ul .k {
+        background: #f97316;
+        color: #101010;
+      }
+      .mv.all {
+        background: #373737;
+      }
+      .mv.all .k {
+        background: #ffffff;
+      }
+      .help {
+        color: var(--dim);
+        font-size: 13px;
+        margin: 10px 2px 0;
+      }
+      footer {
+        text-align: center;
+        color: var(--dim);
+        font-size: 13px;
+        padding: 0 20px 26px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav style="padding: 12px 20px 0">
+      <a style="color: #f97316; font-weight: bold" href="/">← Torna al gioco</a>
+    </nav>
+    <header>
+      <h1>PALESTRA DEI VENDICATORI D'UFFICIO</h1>
+      <p>
+        Scegli un collega e prova le sue mosse sulla stampante del 3° piano. Pulsanti a destra oppure
+        tastiera: J pugno, K calcio, W salto (W poi K = calcio volante), S parata, U provocazione, L
+        speciale, I ultimate, C combo. Frecce ← → per cambiare personaggio, M per togliere l'audio.
+      </p>
+    </header>
+    <div id="roster" role="group" aria-label="Scegli il collega"></div>
+    <div class="wrap">
+      <canvas
+        id="stage"
+        aria-label="Palestra: il personaggio scelto esegue le mosse contro la stampante"
+      ></canvas>
+      <aside>
+        <div id="info"></div>
+        <button id="listen" type="button" class="mv">
+          <span class="k">▶</span
+          ><span class="t"
+            ><b>Ascolta la voce</b><small>Ingresso, provocazione, super e vittoria</small></span
+          >
+        </button>
+        <div id="moves"></div>
+        <p class="help">Il primo clic attiva i suoni. La stampante si riavvia da sola dopo il KO.</p>
+      </aside>
+    </div>
+    <footer>Caricature affettuose, solo per uso tra colleghi.</footer>
+    <script src="../js/doppiaggio.js"></script>
+    <script src="/movimento.js"></script>
+    <script src="../js/audio.js"></script>
+    <script src="../js/chars.js"></script>
+    <script src="../js/fx.js"></script>
+    <script src="../js/fighter.js"></script>
+    <script src="colleghi.js"></script>
+    <script src="mosse.js"></script>
+  </body>
+</html>

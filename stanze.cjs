@@ -1,0 +1,390 @@
+'use strict';
+const S = require('./archivio.cjs'),
+  { check, integer, id, shuffle } = require('./tornei.cjs');
+const { duel, step } = require('./motore.cjs'),
+  Rissa = require('./rissa.cjs');
+const { randomInt } = require('node:crypto');
+const rooms = new Map(),
+  seats = new Map();
+const Live = require('./dirette.cjs');
+const { send, broadcast: all } = Live;
+const active = (key) => rooms.get(key)?.status === 'play';
+function make(key, kind, waves, official) {
+  const r = {
+    id: key,
+    kind,
+    waves,
+    official,
+    status: 'lobby',
+    members: [],
+    viewers: new Set(),
+    stamp: Date.now(),
+    pause: false,
+  };
+  rooms.set(key, r);
+  return r;
+}
+function create(b) {
+  check(['duel', 'rumble'].includes(b.kind), 'Scegli una modalità.');
+  check(rooms.size < 300, 'Troppe stanze aperte, riprova fra poco.');
+  return { room: make(id(), b.kind, !!b.waves, null).id };
+}
+function valid(key, u) {
+  const target = S.getMatch(key);
+  if (target) {
+    const { t, m } = target;
+    check(
+      !['done', 'cancel'].includes(t.phase) && m.state === 'ready',
+      'Questo incontro non è disponibile. Controlla il tabellone.',
+      409,
+    );
+    check(m.a === u.id || m.b === u.id, 'Incontro riservato ai giocatori assegnati.', 403);
+    if (!rooms.has(key)) make(key, 'duel', false, { tid: t.id, title: t.name, a: m.a, b: m.b });
+  }
+  const r = rooms.get(key);
+  check(r, 'Stanza scaduta o inesistente.', 404);
+  return r;
+}
+function refreshLobbyTimers() {
+  for (const r of rooms.values())
+    if (r.kind === 'rumble' && r.status === 'lobby' && !r.startsAt) lobby(r);
+}
+function remaining(r, now) {
+  return r.startsAt ? Math.max(0, Math.ceil((r.startsAt - now) / 1000)) : null;
+}
+function countdown(r, now) {
+  const seconds = remaining(r, now);
+  if (seconds === 0) {
+    // Conserva tutte le scelte, anche quelle non confermate.
+    const free = shuffle(
+      Array.from({ length: 13 }, (_, i) => i).filter((i) => !r.members.some((p) => p.pick === i)),
+    );
+    for (const p of r.members) if (p.pick === null) p.pick = free.pop();
+    start(r);
+  } else if (seconds !== r.seconds) {
+    r.seconds = seconds;
+    all(r, { type: 'countdown', seconds });
+  }
+}
+function lobby(r) {
+  if (!r.members.length) r.startsAt = null;
+  if (r.kind === 'rumble' && !r.startsAt) r.duration = S.waitSeconds();
+  r.seconds = remaining(r, performance.now());
+  all(r, {
+    type: 'lobby',
+    seconds: r.seconds,
+    duration: r.duration,
+    kind: r.kind,
+    waves: r.waves,
+    official: r.official,
+    people: r.members.map((p) => ({
+      uid: p.uid,
+      name: p.name,
+      pick: p.pick,
+      ready: !!p.ready,
+      online: !!p.res,
+    })),
+  });
+}
+function teardown(r, message) {
+  rooms.delete(r.id);
+  Live.closeViewers(r, message || { type: 'notice', text: 'Partita interrotta.' });
+  for (const p of r.members) {
+    if (seats.get(p.uid) === r.id) seats.delete(p.uid);
+    if (p.res) {
+      if (message) send(p.res, message);
+      p.res.end();
+      p.res = null;
+    }
+  }
+}
+function abandon(key) {
+  const r = rooms.get(key);
+  if (r) teardown(r, { type: 'notice', text: 'L’amministratore ha chiuso la partita.' });
+}
+function disconnect(uid) {
+  const r = rooms.get(seats.get(uid));
+  const p = r?.members.find((p) => p.uid === uid);
+  if (p?.res) p.res.end();
+}
+function attach(key, u, res) {
+  const r = valid(key, u);
+  check(
+    !seats.get(u.id) || seats.get(u.id) === key,
+    'Sei già in un altro incontro in rete. Esci prima da quello.',
+    409,
+  );
+  let p = r.members.find((x) => x.uid === u.id);
+  if (!p) {
+    check(r.status === 'lobby', 'Partita già in corso.');
+    check(r.members.length < (r.kind === 'duel' ? 2 : 13), 'Stanza al completo.');
+    p = { uid: u.id, name: u.name, pick: null, mask: 0 };
+    r.members.push(p);
+    if (r.official) r.members.sort((a, b) => (a.uid === r.official.a ? -1 : 1));
+  }
+  if (p.res) {
+    send(p.res, { type: 'notice', text: 'Questa partita è stata aperta in un’altra scheda.' });
+    p.res.end();
+  }
+  p.res = res;
+  p.conn = id();
+  p.last = -1;
+  p.mask = 0;
+  p.lost = 0;
+  p.at = 0;
+  r.stamp = Date.now();
+  seats.set(u.id, key);
+  Live.open(res);
+  send(res, { type: 'hello', uid: u.id, conn: p.conn });
+  if (r.status === 'lobby') lobby(r);
+  else {
+    Live.resume(r, res);
+    if (r.kind === 'duel' && r.deadline && r.members.every((x) => x.res)) {
+      r.deadline = 0;
+      r.next = performance.now() + 350;
+      all(r, { type: 'hold', value: r.pause ? 'Pausa condivisa' : '' });
+    }
+  }
+  res.on('close', () => {
+    if (p.res !== res) return;
+    p.res = null;
+    p.lost = Date.now();
+    p.mask = 0;
+    if (r.status === 'lobby') {
+      r.members = r.members.filter((x) => x !== p);
+      seats.delete(p.uid);
+      lobby(r);
+    } else if (r.kind === 'duel') {
+      r.pause = false;
+      r.deadline = Date.now() + 60000;
+      all(r, { type: 'hold', value: 'Connessione persa. Attendo il rientro per 60 secondi.' });
+    } else seats.delete(p.uid);
+  });
+}
+function start(r) {
+  check(
+    r.status === 'lobby' && r.members.every((p) => p.pick !== null && p.res),
+    'Manca la conferma di un giocatore.',
+  );
+  const seed = randomInt(2 ** 32 - 1),
+    arena = r.kind === 'rumble';
+  check(arena || r.members.length === 2, 'Attendi l’avversario.');
+  r.start = {
+    type: 'begin',
+    kind: r.kind,
+    seed,
+    players: r.members.map((p) => ({ uid: p.uid, name: p.name, pick: p.pick })),
+    official: r.official,
+    waves: r.waves,
+  };
+  r.startsAt = null;
+  r.status = 'play';
+  r.pause = false;
+  r.deadline = 0;
+  r.log = [];
+  r.roundKey = id();
+  if (arena) {
+    r.game = new Rissa(r.members, r.waves);
+    r.start.roster = r.game.people.map(({ uid, name, pick, enter }) => ({ uid, name, pick, enter }));
+  } else r.game = duel(r.members[0].pick, r.members[1].pick, seed);
+  r.next = performance.now() + (arena ? 0 : 2250);
+  all(r, r.start);
+  if (arena) all(r, { type: 'arena', ...r.game.snapshot() });
+}
+function end(r, score, reason = 'played') {
+  if (r.status !== 'play') return;
+  const arena = r.kind === 'rumble',
+    ranking = arena ? r.game.ranking : null;
+  let awards;
+  if (r.official) awards = S.official(r.id, score, reason);
+  else
+    S.transaction(() =>
+      r.members.forEach((p, i) => {
+        const other = r.members[1 - i];
+        S.record(
+          r.roundKey,
+          p.uid,
+          arena ? 'Rissa in ufficio' : 'Sfida libera',
+          arena
+            ? ranking.indexOf(i) + 1 + '° posto · ' + r.game.people[i].kills + ' KO'
+            : other.name + ' · ' + score[i] + '–' + score[1 - i],
+          arena ? ranking[0] === i : score[i] === 2,
+        );
+      }),
+    );
+  const result = {
+    type: 'end',
+    awards,
+    ranking,
+    score,
+    reason,
+    tid: r.official?.tid,
+    players: r.start.players,
+    roster: r.start.roster,
+  };
+  if (r.official) {
+    teardown(r, result);
+    return;
+  }
+  all(r, result);
+  Live.closeViewers(r);
+  r.status = 'lobby';
+  r.stamp = Date.now();
+  r.game = null;
+  r.log = [];
+  r.members = r.members.filter((p) => p.res);
+  for (const p of r.members) {
+    p.pick = null;
+    p.ready = false;
+    p.mask = 0;
+  }
+  lobby(r);
+}
+function forfeit(match, score, admin) {
+  const awards = S.official(match, score, 'admin', admin);
+  const r = rooms.get(match);
+  if (!r) return;
+  const players =
+    r.start?.players ??
+    [r.official.a, r.official.b].map((uid) => {
+      const { name, avatar } = S.person(uid);
+      return { uid, name, pick: r.members.find((p) => p.uid === uid)?.pick ?? avatar };
+    });
+  teardown(r, { type: 'end', tid: r.official.tid, reason: 'admin', players, score, awards });
+}
+function command(key, u, b) {
+  const r = rooms.get(key),
+    p = r?.members.find((x) => x.uid === u.id);
+  check(p && p.res && b.conn === p.conn, 'Connessione non attiva.', 409);
+  if (b.action === 'input') {
+    if (r.status !== 'play' || !integer(b.mask, 0, 1023) || !integer(b.n, 0, 1e9) || b.n <= p.last)
+      return;
+    p.last = b.n;
+    p.at = Date.now();
+    p.mask = (p.mask & ~(r.kind === 'duel' ? 7 : 271)) | b.mask;
+    return;
+  }
+  if (b.action === 'pick') {
+    check(r.status === 'lobby' && integer(b.pick, 0, 12), 'Scelta non valida.');
+    check(
+      r.kind !== 'rumble' || !r.members.some((q) => q !== p && q.pick === b.pick),
+      'Personaggio già scelto.',
+    );
+    p.pick = b.pick;
+    if (r.kind === 'rumble') {
+      p.ready = false;
+      r.startsAt ??= performance.now() + r.duration * 1000;
+    }
+    lobby(r);
+    if (r.kind === 'duel' && r.members.length === 2 && r.members.every((p) => p.pick !== null)) start(r);
+  } else if (b.action === 'ready') {
+    check(
+      r.kind === 'rumble' && r.status === 'lobby' && p.pick !== null && typeof b.ready === 'boolean',
+      'Scegli prima il personaggio.',
+    );
+    p.ready = b.ready;
+    lobby(r);
+  } else if (b.action === 'pause') {
+    check(
+      r.kind === 'duel' && !r.official && r.status === 'play' && !r.deadline,
+      'Pausa non disponibile.',
+    );
+    r.pause = !r.pause;
+    r.next = performance.now();
+    all(r, { type: 'hold', value: r.pause ? 'Pausa condivisa' : '' });
+  } else if (b.action === 'leave') {
+    if (r.status === 'play' && r.kind === 'rumble') {
+      const f = r.game.people.find((f) => f.uid === p.uid);
+      if (f && !f.dead) r.game.out(f);
+    }
+    if (r.status === 'play' && r.kind === 'duel') end(r, r.members[0] === p ? [0, 2] : [2, 0], 'resign');
+    if (p.res) {
+      p.res.end();
+      p.res = null;
+      seats.delete(u.id);
+    }
+    if (r.status === 'lobby') {
+      r.members = r.members.filter((x) => x !== p);
+      lobby(r);
+    }
+  } else check(false, 'Comando non previsto.');
+}
+function mask(p, keep) {
+  if (!p.res) return 0;
+  const v = Date.now() - p.at > 2200 ? 0 : p.mask;
+  p.mask &= keep;
+  return v;
+}
+function tick(r, now) {
+  if (r.status === 'lobby' && r.startsAt) return countdown(r, now);
+  if (r.status !== 'play') return;
+  if (r.deadline) {
+    if (Date.now() > r.deadline) {
+      if (r.members.every((p) => !p.res)) teardown(r);
+      else end(r, r.members[0].res ? [2, 0] : [0, 2], 'offline');
+    }
+    return;
+  }
+  if (r.pause || now < r.next) return;
+  r.next = Math.max(r.next + 1000 / 60, now - 80);
+  if (r.kind === 'rumble') {
+    for (const p of r.members)
+      if (!p.res && p.lost && Date.now() - p.lost > 15000) {
+        const f = r.game.people.find((f) => f.uid === p.uid);
+        if (f && !f.dead) r.game.out(f);
+      }
+    r.game.tick(new Map(r.members.filter((p) => p.res).map((p) => [p.uid, mask(p, 271)])));
+    if (r.game.time % 2 === 0 || r.game.finished) all(r, { type: 'arena', ...r.game.snapshot() });
+    if (r.game.finished) end(r);
+    return;
+  }
+  const a = mask(r.members[0], 7),
+    b = mask(r.members[1], 7);
+  const last = r.log.at(-1);
+  if (last && last[0] === a && last[1] === b) last[2]++;
+  else r.log.push([a, b, 1]);
+  const score = step(r.game, a, b);
+  all(r, [a, b]);
+  if (score) end(r, score);
+}
+function timers() {
+  setInterval(() => {
+    const now = performance.now();
+    for (const r of rooms.values())
+      if (r.status === 'play' || r.startsAt)
+        try {
+          tick(r, now);
+        } catch (e) {
+          console.error(e);
+          teardown(r, {
+            type: 'notice',
+            text: 'Partita interrotta. Riapri il link per ripetere l’incontro.',
+          });
+        }
+  }, 4).unref();
+  setInterval(() => {
+    for (const r of rooms.values()) {
+      if (!r.members.some((p) => p.res) && r.status === 'lobby' && Date.now() - r.stamp > 1800000) {
+        teardown(r);
+        continue;
+      }
+      all(r, { type: 'ping' });
+    }
+  }, 12000).unref();
+}
+module.exports = {
+  forfeit,
+  refreshLobbyTimers,
+  rooms,
+  active,
+  disconnect,
+  watch: (k, res) => Live.watch(rooms.get(k), res),
+  list: () => Live.liveList(rooms),
+  create,
+  command,
+  attach,
+  timers,
+  abandon,
+  teardown,
+  tick,
+};

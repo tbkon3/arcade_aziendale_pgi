@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Vendicatori d'ufficio · Arcade</title>
+    <link rel="icon" href="/icona.svg" />
+    <link rel="stylesheet" href="/club.css" />
+  </head>
+  <body class="login">
+    <main class="split">
+      <section class="poster">
+        <div class="brandTitle">
+          <span>Vendicatori</span><span>d'ufficio</span><b>Sberle tra colleghi</b>
+        </div>
+        <img src="/tazza.svg" alt="Una tazza di caffè con guantoni da boxe" />
+      </section>
+      <section class="gate">
+        <div>
+          <p class="eyebrow"><img src="/icona.svg" width="32" alt="" /> Arcade aziendale</p>
+          <h1 id="title">Entra nel ring</h1>
+          <div class="tabs"><button class="on">Accedi</button><button>Registrati</button></div>
+          <form id="access">
+            <label
+              >Soprannome<input
+                autocomplete="username"
+                name="name"
+                required
+                minlength="2"
+                maxlength="22"
+                placeholder="Il tuo nome da combattimento"
+            /></label>
+            <label
+              >Password<input
+                type="password"
+                autocomplete="current-password"
+                name="password"
+                minlength="8"
+                maxlength="128"
+                required
+                placeholder="Almeno 8 caratteri"
+            /></label>
+            <label id="code" hidden
+              >Codice invito<input
+                name="code"
+                placeholder="Richiedilo all’organizzatore"
+                autocomplete="off"
+            /></label>
+            <p role="alert" id="err"></p>
+            <button class="primary" id="enter">Accedi →</button>
+          </form>
+          <p class="fine">Accesso riservato ai colleghi. Usa una password dedicata al gioco.</p>
+        </div>
+      </section>
+    </main>
+    <script src="/accesso.js"></script>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Vendicatori d'ufficio · Arcade</title>
+    <link rel="icon" href="/icona.svg" />
+    <link rel="stylesheet" href="/club.css" />
+    <link rel="stylesheet" href="/premi.css" />
+  </head>
+  <body class="arena">
+    <link rel="stylesheet" href="/ring.css" />
+    <section class="bar" id="bar">
+      <button id="leave">← Esci</button><b id="info">Spogliatoio</b>
+      <div class="row">
+        <button id="spectators" title="Copia link per gli spettatori" hidden>Guarda</button
+        ><button id="cast" hidden>Trasmetti</button><button id="pause" hidden>Pausa</button
+        ><button id="mute">Audio</button><button id="max">⛶</button>
+      </div>
+    </section>
+    <main id="lobby" class="wrap"><h2 class="intro">Connessione…</h2></main>
+    <div id="board" hidden>
+      <canvas id="game"></canvas>
+      <div id="hold" hidden></div>
+    </div>
+    <div id="touch" hidden></div>
+    <main id="finish" class="wrap" hidden></main>
+    <dialog></dialog>
+    <div class="toast" role="status" hidden></div>
+    <script src="/movimento.js"></script>
+    <script src="/js/doppiaggio.js"></script>
+    <script src="/js/audio.js"></script>
+    <script src="/js/input.js"></script>
+    <script src="/js/chars.js"></script>
+    <script src="/js/fx.js"></script>
+    <script src="/js/fighter.js"></script>
+    <script src="/ufficio/colleghi.js"></script>
+    <script src="/ufficio/ufficio-mosse.js"></script>
+    <script src="/ufficio/ufficio-arena.js"></script>
+    <script src="/ufficio/ufficio-main.js"></script>
+    <script src="/ufficio/scene.js"></script>
+    <script src="/entrate.js"></script>
+    <script src="/reazioni.js"></script>
+    <script src="/attesa.js"></script>
+    <script src="/ufficio/hud.js"></script>
+    <script src="/base.js"></script>
+    <script src="/premi.js"></script>
+    <script src="/rissa.js"></script>
+    <script src="/trasmetti.js"></script>
+    <script src="/ring.js"></script>
+  </body>
+</html>

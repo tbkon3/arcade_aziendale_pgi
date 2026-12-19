@@ -1,0 +1,294 @@
+dialog.ceremony,
+.champions {
+  color: var(--paper);
+  background-color: #101010;
+  background-image:
+    radial-gradient(circle, #fff2 1px, transparent 1.4px),
+    repeating-conic-gradient(from 6deg at 50% 52%, #f9731615 0deg 8deg, transparent 8deg 18deg),
+    radial-gradient(ellipse at center, #683010, #1b1b1b 75%);
+  background-size:
+    7px 7px,
+    cover,
+    cover;
+  text-align: center;
+}
+dialog.ceremony {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ceremony::backdrop {
+  background: #101010;
+}
+.ceremony .party {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.party i {
+  width: 9px;
+  height: 17px;
+  position: absolute;
+  top: -30px;
+  animation: confetti linear infinite;
+}
+.stage {
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 16px;
+  gap: clamp(7px, 1.4dvh, 16px);
+}
+.stage .sash {
+  color: var(--ink);
+  background: var(--accent);
+  box-shadow: 5px 5px var(--ink);
+  padding: 0.22em 1.25em;
+  font: clamp(19px, 4.4dvh, 44px) / 1.1 var(--font);
+  text-transform: uppercase;
+  border: var(--line);
+  transform: rotate(-3deg) skewX(-8deg);
+}
+.stage h2 {
+  font-size: clamp(32px, min(12vw, 10dvh), 108px);
+  max-width: 100%;
+  padding: 0;
+  text-shadow:
+    0 0.067em #191919,
+    0.035em 0.1em #101010;
+  overflow-wrap: anywhere;
+  letter-spacing: 0.025em;
+  line-height: 1.04;
+}
+.stage .cup-title {
+  color: var(--accent);
+  font-weight: 800;
+  font-size: clamp(14px, min(4vw, 3.2dvh), 26px);
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.stage button {
+  padding: 8px 24px;
+  border: 2px solid #fff9;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 700;
+  background: var(--ink);
+}
+.stage button:hover {
+  background: #393939;
+}
+.salute {
+  position: relative;
+  width: min(78vw, 49dvh, 470px);
+  aspect-ratio: 1;
+}
+.salute::before {
+  content: '';
+  position: absolute;
+  inset: 7%;
+  border-radius: 50%;
+  border: 6px solid var(--ink);
+  box-shadow:
+    0 0 0 6px var(--accent),
+    0 0 45px #f97316aa;
+  background: repeating-conic-gradient(#ffe1c9 0 10deg, #f97316 10deg 20deg);
+}
+.salute canvas {
+  position: absolute;
+  width: 100%;
+  left: 0;
+  top: 0;
+}
+.trophy {
+  height: clamp(48px, 11dvh, 114px);
+  filter: drop-shadow(3px 4px #101010);
+}
+.salute .trophy {
+  position: absolute;
+  width: 31%;
+  height: auto;
+  right: 4%;
+  bottom: 4%;
+  transform: rotate(12deg);
+}
+.tally {
+  font: clamp(21px, 4dvh, 36px) / 1.05 var(--font);
+  padding: 6px 26px;
+  background: #101010e6;
+  border-radius: 9px;
+  color: var(--accent);
+}
+.champions {
+  border-radius: 16px;
+  border: var(--line);
+  padding: 24px 12px;
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+.champions .chip {
+  color: var(--ink);
+  background: var(--accent);
+}
+.rostrum {
+  width: min(820px, 100%);
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: clamp(3px, 1vw, 10px);
+  isolation: isolate;
+}
+.step {
+  width: 32%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.faces {
+  height: calc(min(17dvh, 148px) + var(--offset, 0px));
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.faces .avatar {
+  width: min(82%, 118px, 14dvh);
+  height: auto;
+  margin-bottom: -4px;
+  filter: drop-shadow(1px 3px 2px #10101077);
+}
+.faces .avatar:not(:only-child) {
+  width: min(53%, 104px, 11dvh);
+}
+.faces .avatar + .avatar {
+  margin-left: -8%;
+}
+.rank-1 .avatar {
+  width: min(92%, 145px, 17dvh);
+}
+.plinth {
+  color: var(--ink);
+  flex: 1;
+  background: linear-gradient(to bottom, #ffffff36, transparent), var(--metal);
+  border: 3px solid var(--ink);
+  border-radius: 9px 9px 3px 3px;
+  box-shadow:
+    inset 0 6px #fff6,
+    inset 0 -7px #0808081d,
+    0 5px #101010;
+  padding: 8px 4px 12px;
+  position: relative;
+}
+.plinth b {
+  display: block;
+  font: clamp(24px, 4.5dvh, 48px) / 1 var(--font);
+}
+.plinth strong {
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.12;
+  font-size: clamp(13px, 2.4vw, 21px);
+}
+.plinth small {
+  color: var(--ink);
+  font-weight: 600;
+}
+.rank-1 {
+  --metal: #ffce1d;
+}
+.rank-2 {
+  --metal: #b6cee7;
+  --offset: min(3.2dvh, 32px);
+}
+.rank-3 {
+  --metal: #ee9660;
+  --offset: min(6.4dvh, 64px);
+}
+.rank-3 .plinth strong {
+  font-size: clamp(13px, 2.1vw, 18px);
+}
+@keyframes confetti {
+  to {
+    transform: translate(5vw, 110dvh) rotate(620deg) rotateY(500deg);
+  }
+}
+@keyframes triumph {
+  from {
+    opacity: 0;
+    scale: 0.5;
+    translate: 0 38px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ceremony .step,
+  .ceremony .sash,
+  .ceremony h2,
+  .ceremony .trophy,
+  .salute {
+    animation: triumph 0.44s cubic-bezier(0.15, 0.83, 0.41, 1.35) both;
+  }
+  .ceremony h2 {
+    animation-delay: 0.1s;
+  }
+  .ceremony .rank-3 {
+    animation-delay: 0.16s;
+  }
+  .ceremony .rank-2 {
+    animation-delay: 0.32s;
+  }
+  .ceremony .rank-1,
+  .ceremony .trophy {
+    animation-delay: 0.5s;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .stage {
+    padding: 8px;
+    gap: 4px;
+  }
+  .stage .trophy:not(.salute .trophy) {
+    display: none;
+  }
+  .stage .salute {
+    width: 44dvh;
+  }
+  .stage h2 {
+    font-size: 8dvh;
+  }
+  .stage button {
+    font-size: 14px;
+    padding: 4px 18px;
+  }
+  .stage .plinth {
+    padding: 5px 2px 9px;
+  }
+  .stage .plinth strong,
+  .stage .plinth small {
+    font-size: 13px;
+  }
+  .stage .tally {
+    font-size: 16px;
+    padding: 3px 12px;
+  }
+}

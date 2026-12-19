@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vendicatori d'ufficio: anteprima caricature</title>
+    <style>
+      :root {
+        --bg: #101010;
+        --card: #202020;
+        --ink: #ffffff;
+        --dim: #bcbcbc;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(circle at 30% 0%, #343434, var(--bg) 60%);
+        color: var(--ink);
+        font:
+          16px/1.5 'Trebuchet MS',
+          Arial,
+          sans-serif;
+      }
+      header {
+        padding: 28px 20px 10px;
+        text-align: center;
+      }
+      h1 {
+        font:
+          52px/1.05 Impact,
+          'Arial Black',
+          sans-serif;
+        margin: 0;
+        color: #f97316;
+        text-shadow: 4px 4px 0 #101010;
+        letter-spacing: 1px;
+      }
+      header p {
+        color: var(--dim);
+        margin: 8px auto 14px;
+        max-width: 760px;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+      }
+      .bar button {
+        font:
+          18px Impact,
+          sans-serif;
+        padding: 10px 16px;
+        min-height: 44px;
+        border-radius: 10px;
+        border: 3px solid #101010;
+        background: #303030;
+        color: #ffffff;
+        cursor: pointer;
+      }
+      .bar button.on {
+        background: #f97316;
+        color: #101010;
+      }
+      .bar button:focus-visible {
+        outline: 3px solid #f97316;
+        outline-offset: 2px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 18px;
+        padding: 18px;
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+      .card {
+        background: var(--card);
+        border: 4px solid #101010;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 8px 0 #090909;
+      }
+      .card canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        cursor: pointer;
+      }
+      .info {
+        padding: 4px 16px 16px;
+      }
+      .name {
+        font:
+          32px/1.05 Impact,
+          sans-serif;
+        color: #fff;
+        text-shadow: 3px 3px 0 #101010;
+      }
+      .who {
+        color: var(--dim);
+        font-size: 14px;
+      }
+      .nick {
+        color: #ffa065;
+        font-style: italic;
+        font-weight: bold;
+        margin: 6px 0;
+      }
+      .bio {
+        font-size: 15px;
+        margin: 0 0 10px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: 90px 1fr;
+        gap: 4px 8px;
+        font:
+          15px Impact,
+          sans-serif;
+        color: var(--dim);
+        margin-bottom: 10px;
+      }
+      .pips {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .pips i {
+        width: 18px;
+        height: 12px;
+        border-radius: 3px;
+        border: 2px solid #101010;
+        background: #303030;
+      }
+      .move {
+        font-size: 14px;
+        margin-top: 6px;
+      }
+      .move b {
+        font-family: Impact, sans-serif;
+        font-weight: normal;
+        font-size: 17px;
+        letter-spacing: 0.3px;
+      }
+      .k {
+        display: inline-block;
+        min-width: 22px;
+        text-align: center;
+        border-radius: 5px;
+        background: #f97316;
+        color: #101010;
+        font:
+          14px Impact,
+          sans-serif;
+        padding: 0 4px;
+        margin-right: 4px;
+      }
+      .k.l {
+        background: #eeeeee;
+      }
+      footer {
+        text-align: center;
+        color: var(--dim);
+        font-size: 13px;
+        padding: 10px 20px 30px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav style="padding: 12px 20px 0">
+      <a style="color: #f97316; font-weight: bold" href="/">← Torna al gioco</a>
+    </nav>
+    <header>
+      <h1>VENDICATORI D'UFFICIO</h1>
+      <p>
+        Clicca un personaggio per cambiargli espressione, oppure usa i pulsanti per cambiarla a tutti.
+      </p>
+      <div class="bar" id="bar"></div>
+      <div class="bar" style="margin-top: 8px">
+        <button id="zoom">Primo piano</button><button id="flip">Gira i personaggi</button>
+      </div>
+    </header>
+    <main id="grid"></main>
+    <footer>Caricature affettuose, solo per uso tra colleghi.</footer>
+    <script src="../js/chars.js"></script>
+    <script src="colleghi.js"></script>
+    <script src="anteprime.js"></script>
+  </body>
+</html>

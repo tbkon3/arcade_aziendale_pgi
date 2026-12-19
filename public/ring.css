@@ -1,0 +1,469 @@
+.arena {
+  --bar: 48px;
+  --pad: 0px;
+}
+.bar {
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2.5%;
+  background: #101010;
+  color: white;
+  gap: 12px;
+}
+.bar button {
+  font-weight: bold;
+  font-size: 15px;
+  white-space: nowrap;
+  min-height: 34px;
+}
+.bar b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent);
+  font-size: 15px;
+}
+.bar button:hover {
+  color: var(--accent);
+}
+body.running {
+  height: 100dvh;
+  overflow: hidden;
+  background: #090909;
+  overscroll-behavior: none;
+}
+#board:not([hidden]) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  width: 100%;
+  height: calc(100dvh - var(--bar) - var(--pad));
+}
+#game {
+  max-height: 100%;
+  max-width: 100%;
+  touch-action: none;
+  user-select: none;
+  display: block;
+}
+#hold {
+  position: absolute;
+  background: #101010cb;
+  color: white;
+  font: normal 28px var(--font);
+  inset: 0;
+  text-align: center;
+  padding: 15vh 16px;
+  pointer-events: none;
+}
+#hold:not([hidden])::before {
+  content: '';
+  display: block;
+  width: 140px;
+  height: 105px;
+  margin: 0 auto 15px;
+  background: url('/tazza.svg') center/contain no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm) #hold:not([hidden])::before {
+    animation: aspettami 1.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes aspettami {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: translateY(-13px) rotate(9deg);
+  }
+}
+#lobby,
+.recap {
+  max-width: 1080px;
+}
+#lobby .panel {
+  padding: 14px 18px;
+  gap: 10px;
+  margin: 12px 0;
+}
+.warmup {
+  margin: 16px 0;
+  display: grid;
+  grid-template-columns: 244px 1fr 250px;
+  overflow: hidden;
+  border: var(--line);
+  border-radius: 12px;
+  background:
+    radial-gradient(#ffffff15 1.1px, transparent 1.5px) 0 0/7px 7px,
+    #292929;
+  box-shadow: 3px 4px var(--ink);
+  color: var(--paper);
+}
+#warm {
+  width: 100%;
+  height: auto;
+  align-self: center;
+  border-right: 3px solid var(--ink);
+}
+.audition {
+  padding: 8px 18px;
+  align-self: center;
+}
+.audition span {
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.audition h2 {
+  margin: 3px 0 6px;
+  font-size: clamp(23px, 3vw, 34px);
+}
+.audition p {
+  line-height: 1.25;
+  font-weight: 600;
+}
+#espresso {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  padding: 10px 6px 10px 91px;
+  background: #10101075;
+  border-left: 2px dashed #fff3;
+  min-height: 110px;
+  text-align: left;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+#espresso img {
+  position: absolute;
+  width: 82px;
+  left: 2px;
+  bottom: 9px;
+  user-select: none;
+  pointer-events: none;
+}
+#espresso span {
+  font-weight: 700;
+  font-size: 14px;
+}
+#espresso b {
+  font: 22px var(--font);
+  color: var(--accent);
+  text-transform: uppercase;
+}
+#espresso:hover {
+  background: #181818;
+}
+#espresso.catchable {
+  box-shadow: inset 0 0 0 3px #79ecab;
+  background: #15514a;
+}
+#espresso:focus-visible {
+  outline-offset: -5px;
+}
+#lobby .portraits {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+#lobby .portrait canvas {
+  max-height: 117px;
+  object-fit: contain;
+}
+@media (max-width: 950px) {
+  .warmup {
+    grid-template-columns: 185px 1fr 195px;
+  }
+  .audition {
+    padding: 9px 10px;
+  }
+  .audition p {
+    font-size: 14px;
+  }
+  #espresso {
+    padding-left: 75px;
+  }
+  #espresso img {
+    width: 68px;
+  }
+}
+@media (max-width: 690px) {
+  .warmup {
+    grid-template-columns: 32% 1fr;
+  }
+  #espresso {
+    grid-column: span 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 54px;
+    padding: 4px 8px;
+    border-left: none;
+    border-top: 1px dashed #fff4;
+  }
+  #espresso img {
+    position: relative;
+    width: 45px;
+    bottom: auto;
+    left: auto;
+  }
+  #lobby .portraits {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  #lobby .panel {
+    padding: 12px;
+  }
+  .audition span {
+    font-size: 10px;
+  }
+  .audition p {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .portrait {
+    transition: transform 0.16s ease;
+  }
+  html:not(.calm) #lobby .portrait:not(:disabled):hover {
+    transform: translateY(-5px);
+  }
+  html:not(.calm) #lobby .portrait.selected canvas {
+    animation: pickBounce 0.4s ease-out;
+  }
+  html:not(.calm) #countdown.urgent #seconds {
+    animation: lastTicks 1s ease-out infinite;
+  }
+}
+@keyframes pickBounce {
+  0% {
+    transform: translateY(12px) scale(0.8);
+  }
+  55% {
+    transform: translateY(-4px) scale(1.05);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes lastTicks {
+  0% {
+    transform: scale(1.12);
+  }
+  50%,
+  100% {
+    transform: scale(1);
+  }
+}
+#lobby .head {
+  margin: 16px 0 12px;
+}
+#lobby h1 {
+  font-size: clamp(35px, 5vw, 58px);
+}
+.lobbyRow {
+  margin: 16px 0;
+}
+#countdown {
+  position: relative;
+  padding: 14px 18px 22px;
+  border-radius: 12px;
+  overflow: hidden;
+  color: #ffffff;
+  background: #101010;
+  gap: 12px;
+}
+#clockText {
+  color: white;
+  font-size: 23px;
+}
+#seconds {
+  color: var(--accent);
+  font-size: 42px;
+  min-width: 76px;
+}
+#countdown span {
+  font-size: 15px;
+}
+#countdown .track {
+  position: absolute;
+  inset: auto 0 0;
+  height: 7px;
+  background: #494949;
+}
+#track {
+  background: var(--accent);
+  height: 100%;
+  transition: width 0.25s linear;
+}
+#countdown.urgent {
+  background: #95272b;
+}
+#ready:disabled {
+  opacity: 0.55;
+}
+#ready.secondary {
+  background: #ffffff;
+  color: #101010;
+}
+@media (max-width: 600px) {
+  #countdown {
+    padding: 8px 12px 16px;
+  }
+  #seconds {
+    font-size: 32px;
+  }
+  #clockText {
+    font-size: 20px;
+  }
+  #ready {
+    width: 100%;
+  }
+}
+.lobbyRow .person {
+  padding: 10px 18px;
+  font-size: 18px;
+}
+#lobby .person.ok {
+  background: #baf1d6;
+}
+.winner {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 24px;
+}
+.winner > .avatar {
+  width: min(185px, 42vw);
+  background: var(--accent);
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+}
+.winner h1 {
+  font-size: clamp(32px, 5vw, 58px);
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.podium .person {
+  min-width: 0;
+  font-size: 15px;
+}
+.podium small {
+  white-space: nowrap;
+  margin-left: auto;
+}
+.podium .avatar {
+  width: 36px;
+  flex-shrink: 0;
+}
+.podium {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: 7px;
+  max-width: 100%;
+  text-align: left;
+}
+#touch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--pad);
+  width: 100%;
+  user-select: none;
+  touch-action: none;
+  padding: 0 3vw;
+  background: #101010;
+  position: relative;
+  z-index: 4;
+  -webkit-touch-callout: none;
+}
+#touch button {
+  color: var(--ink);
+  background: var(--accent);
+  border: 2px solid #fff9;
+  border-radius: 18%;
+  font: 18px var(--font);
+  height: clamp(41px, 8vw, 64px);
+  min-width: 40px;
+  flex: 1;
+  touch-action: none;
+}
+#touch button.down {
+  background: #b4350d;
+  color: white;
+  transform: translateY(3px);
+}
+#touch .left,
+#touch .right {
+  display: flex;
+  gap: 4px;
+  width: 40%;
+  touch-action: none;
+}
+#touch .left button {
+  background: #ffffff;
+  font: bold 22px Arial;
+}
+#touch .right {
+  width: 55%;
+}
+#touch small {
+  font:
+    600 clamp(10px, 1.3vw, 14px) 'Segoe UI',
+    sans-serif;
+  display: block;
+  color: inherit;
+}
+@media (any-pointer: coarse) {
+  .arena.running.hasPad {
+    --pad: 82px;
+  }
+}
+@media (max-height: 500px) {
+  .arena {
+    --bar: 36px;
+  }
+  .arena.running.hasPad {
+    --pad: 62px;
+  }
+  #touch button {
+    height: 52px;
+  }
+  .bar button {
+    font-size: 13px;
+  }
+  .bar b {
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) {
+  #touch .left,
+  #touch .right {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 116px;
+  }
+  #touch .right {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #touch button {
+    height: 54px;
+  }
+  .arena.running.hasPad {
+    --pad: 132px;
+  }
+  .bar .row {
+    gap: 7px;
+  }
+  .bar b {
+    font-size: 12px;
+  }
+}

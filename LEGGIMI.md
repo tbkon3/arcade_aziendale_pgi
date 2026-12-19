@@ -1,0 +1,109 @@
+# Vendicatori d’ufficio · Arcade
+
+Il minisito ospita partite e tornei privati su un computer del gruppo. Usa un solo processo Node con SQLite locale. Il pacchetto contiene il gioco, il server e i test. Le foto di riferimento, i profili di prova e i codici usati nei test restano fuori dal pacchetto.
+
+## Avvio in Windows
+
+1. Estrai tutta la cartella su un disco locale del PC che farà da server. Serve Node.js con il modulo integrato node:sqlite. La versione provata è la 22.20.0. Non devi installare pacchetti npm.
+2. Fai doppio clic su **AVVIA.cmd**. Per provare il sito solo sul tuo computer premi Invio. Per giocare con i colleghi connettiti prima alla VPN e scegli il numero dell'indirizzo IPv4 corrispondente alla VPN. Lascia aperta la finestra del server.
+3. Il browser apre il minisito. Per il primo accesso scegli **Registrati** e usa il codice **Primo amministratore** che compare nella finestra del server. È monouso. Scegli un soprannome e una password dedicata al gioco, di almeno otto caratteri.
+4. Passa ai colleghi soltanto l'indirizzo mostrato e il codice **Invito colleghi**. Usa **Admin → Mostra il codice** per ritrovarlo. Con **Cambia codice** disattivi il precedente per le nuove iscrizioni. I profili già creati rimangono validi.
+5. Se hai cominciato in locale, arresta il server con Ctrl+C prima di riavviarlo sulla VPN. Gli account e i tornei si conservano. Quando cambia indirizzo è necessario rifare l'accesso. Il percorso dopo l'indirizzo nei link dei tornei rimane valido.
+
+Il PC deve restare acceso e raggiungibile. Chi è connesso alla VPN apre il link nel browser. Su telefoni e tablet è consigliato lo schermo orizzontale. Se la connessione non riesce, verifica con chi gestisce la rete che la VPN consenta il traffico fra dispositivi e l'accesso alla porta TCP 8787 del PC ospitante. Non aprire la porta su Internet.
+
+## Una partita
+
+Dopo la registrazione puoi modificare nome e avatar in **Profilo**. Le ultime 25 partite in rete e i totali sono personali. I nomi, i risultati dei tornei e le dirette sono visibili agli iscritti. Per il gioco sulla stessa tastiera basta il profilo che ospita la sessione.
+
+- **Contro il PC** permette di scegliere entrambi i lottatori e la difficoltà.
+- **Sfida un collega** propone la stessa tastiera oppure un duello in rete. Per la rete copia il link della stanza. La scelta del ritratto conferma il giocatore. Quando entrambi hanno scelto parte la sfida.
+- **Rissa in ufficio** ammette fino a 13 giocatori. Condividi il link prima di scegliere se vuoi lasciare ai colleghi il tempo di entrare. La prima scelta di un personaggio avvia un conto alla rovescia di **15 secondi** per tutta la stanza, salvo modifiche dell’admin. **Pronto** comunica agli altri che hai deciso. Cambiare personaggio toglie la conferma. Nessuna conferma anticipa o rinvia la partenza. Chi entra dopo vede i secondi rimasti. A zero si parte automaticamente e chi non ha scelto riceve un personaggio libero a caso. I bot completano i posti vuoti. Si può entrare tutti insieme oppure a coppie ogni 4,5 secondi, in ordine casuale. Il tredicesimo entra da solo.
+- **Dirette** elenca le partite in rete in corso. Usa **Guarda** o copia un link da spettatore. Lo spettatore può entrare anche a metà, senza occupare un posto. Durante la partita il contatore in alto copia il link della diretta. Per trasmettere un allenamento o un duello sulla stessa tastiera premi **Trasmetti**. Il server distribuisce gli input del gioco, senza webcam, microfono o cattura dello schermo. Non viene creato un archivio video.
+
+Le partite libere restano disponibili durante tutti i tornei. Ogni profilo può occupare un posto di gioco in rete alla volta. Se arriva un incontro mentre ti alleni, un avviso ti rimanda a Tornei. Il server non spedisce messaggi esterni.
+
+### Prima di entrare sul ring
+
+Scegli un personaggio per ascoltare la sua battuta d’ingresso. In rete puoi vedere la posa di ciascun collega passando sul suo ritratto con il puntatore. Il doppiaggio parte quando il server conferma la tua scelta. Puoi cambiare personaggio durante il conto alla rovescia della rissa.
+
+Durante l’attesa prova a tenere in aria la tazza. Fai clic o tocca il riquadro del caffè per lanciarla, poi toccalo di nuovo quando la tazza scende e compare **Ora!**. Ogni rimbalzo fa salire il contatore. Il record è locale e dura finché resti nella pagina. Il mini-gioco si interrompe da solo all’inizio della partita e non modifica il risultato o il timer.
+
+Nei duelli i colleghi giudicano i colpi dalle scrivanie. Ogni personaggio ha un effetto personale, dai vinili alle palline da tennis. Nella rissa gli effetti speciali dei KO personali sono visibili solo a chi li ottiene. Dalla home apri **Effetti** per modificare l’intensità della vibrazione e ridurre animazioni, zoom e lampi a schermo intero. Le preferenze si salvano su quel browser.
+
+### Voci
+
+In **Palestra** scegli un personaggio e premi **Ascolta la voce**. Ogni pressione passa alla battuta successiva fra ingresso, provocazione, mossa finale e vittoria. **M** attiva e disattiva l'audio. Se guardi una diretta, premi **Attiva audio** per iniziare ad ascoltare.
+
+I 13 personaggi usano profili vocali sintetici, con voci femminili per Regina delle Call, Muti-Kick, Papa-Faldone e Baldolomiti. Nella rissa senti il tuo ingresso, la tua super e la battuta finale del vincitore. La musica si abbassa durante il parlato.
+
+Le 76 clip italiane sono incluse nel gioco in `js/doppiaggio.js`. Sono state prodotte sul PC con [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) a partire da profili sintetici, con adattamenti di timbro, ritmo e pronuncia. Le clip non riproducono le voci reali dei colleghi. In partita non servono servizi esterni o modelli da installare. Se una clip non è riproducibile, il gioco prova le voci italiane locali disponibili sul dispositivo.
+
+### Comandi
+
+| Azione | PC e rete | Secondo sulla tastiera |
+|---|---|---|
+| Muoviti | A, D | Frecce sinistra e destra |
+| Salta | W | Freccia su |
+| Para | S | Freccia giù |
+| Pugno | J | 1 |
+| Calcio | K | 2 |
+| Speciale | L | 3 |
+| Ultimate con energia piena | I | 4 |
+| Provocazione | U | 5 |
+
+Prova J → J → K → L. M controlla l'audio. P mette in pausa le partite libere a due e contro il PC. La modalità sulla stessa tastiera richiede una tastiera fisica. Per le altre modalità su touch appaiono i pulsanti virtuali durante lo scontro.
+
+### Impostare il timer della rissa
+
+In **Admin → Modifica attesa** scegli da 1 a 120 secondi e premi **Salva attesa**. Il valore viene salvato in SQLite e vale per entrambe le risse, comprese le stanze già aperte prima della prima scelta. I conti alla rovescia in corso mantengono la loro scadenza. Anche la rivincita usa il valore aggiornato.
+
+### Come orientarti nella rissa
+
+Segui la freccia arancione **SEI TU** e il cerchio sotto i piedi. Il ritratto in alto mostra il tuo lottatore, la vita e la carica della super. Se entri a coppie, **ENTRI QUI** anticipa la tua posizione negli ultimi 3 secondi di attesa. A ogni ingresso hai **4 secondi di scudo**. Puoi muoverti e scattare, ma i colpi si attivano solo al termine della protezione.
+
+Muoviti con WASD o le frecce. Tieni premuto J o K per ripetere pugni o calci. Se lasci i tasti di direzione orizzontale, il personaggio si gira verso un bersaglio a portata. L esegue un lancio a distanza, I colpisce ad area con la super carica, U para e la barra spaziatrice fa scattare. Su touch puoi tenere premuti i pulsanti. Ogni KO restituisce fino a 50 punti vita su 500. Dopo 75 secondi l'area si restringe. Vince chi resta in piedi. A 150 secondi contano la vita e poi i KO.
+
+## Organizzare un torneo
+
+Apri **Admin → Crea torneo**. Scegli nome, capienza da 2 a 64, formato ed eventuali parametri dei gironi. Condividi il link del torneo. Ogni collega già registrato preme **Iscriviti**. L'admin può partecipare, intervenire sulle iscrizioni e modificare la formula prima di avviare.
+
+- **Eliminazione diretta**. Il server sorteggia gli iscritti e completa il tabellone assegnando i passaggi gratuiti necessari. Vince il primo che conquista due round.
+- **Gironi e fase a eliminazione diretta**. Imposta il massimo di persone per girone da 2 a 12 e quanti passano per girone. I gruppi sono bilanciati, con una sola andata. Per 13 iscritti con 4 posti e 2 qualificati, i gruppi sono 4, 3, 3, 3 e passano in 8. Se non ci sono abbastanza persone per ottenere almeno due qualificati e una vera selezione, modifica la formula prima di riprovare.
+- La classifica ordina per vittorie, poi per vittorie negli scontri fra i pari merito e differenza round. In caso di ulteriore parità vale l'ordine del sorteggio iniziale. Il verde indica la zona qualificazione corrente.
+
+Con **Avvia torneo** le iscrizioni si chiudono. La piattaforma genera gli incontri con i rispettivi link. I giocatori vedono **Gioca ora** nella home e nei dettagli del torneo. Il tabellone si aggiorna automaticamente, senza dover inserire risultati. I duelli ufficiali non prevedono la pausa. L'accesso da giocatore è limitato ai due assegnatari. Un collega può sempre entrare come spettatore durante la diretta.
+
+In un duello, chi chiude la scheda ha 60 secondi per riaprire lo stesso link con lo stesso account. Se non rientra l'altro ottiene il 2–0. Se si disconnettono entrambi, alla scadenza l'incontro ufficiale torna disponibile. **Esci** durante il duello comporta rinuncia immediata dopo conferma. In una rissa il gioco prosegue durante una perdita di connessione. Dopo 15 secondi il posto viene eliminato se il giocatore non rientra.
+
+Per un assente prima dell'inizio usa **Gestisci** nella scheda della partita e conferma la vittoria a tavolino. Questa azione assegna un 2–0 definitivo e può far avanzare il tabellone. Non c'è scadenza per chi non si presenta al primo collegamento. **Annulla torneo** interrompe le partite di quel torneo conservando i risultati già registrati.
+
+## Celebrazioni e podio
+
+Alla fine di un incontro il vincitore festeggia per 3 secondi. Anche gli spettatori vedono la scena. Seleziona **Continua** o premi Esc per andare subito ai risultati.
+
+La finale del torneo prevede una premiazione di circa 5 secondi con coppa e podio. Il tabellone mostra il podio anche dopo la chiusura del torneo. **Rivedi la premiazione** ripete la scena senza modificare lo storico. Il podio usa il soprannome e l’avatar di ciascun profilo.
+
+Il vincitore e il finalista ricevono oro e argento. Chi perde una semifinale giocata o assegnata a tavolino riceve il bronzo, a pari merito se sono in due. I passaggi gratuiti non assegnano il bronzo. Se i gironi qualificano direttamente due finalisti, il bronzo va al primo escluso di ogni girone. Con due soli partecipanti sono assegnati oro e argento.
+
+## Server e dati
+
+Il lanciatore usa HTTP e sceglie una sola interfaccia. Usalo su loopback o all'interno di una VPN privata fidata. Il sito non configura la VPN. Per HTTPS interno si possono fornire certificato e chiave o un proxy HTTPS aziendale. In caso di proxy, conserva l'header Host, disabilita il buffering per i flussi SSE e imposta CLUB_ORIGIN all'origine esterna esatta, senza barra finale.
+
+| Variabile | Uso |
+|---|---|
+| CLUB_HOST | Indirizzo locale IPv4 privato o della VPN. Con node server.cjs il valore predefinito è 127.0.0.1 |
+| CLUB_PORT | Porta, di norma 8787 |
+| CLUB_DATA | Cartella persistente, di norma dati accanto al server |
+| CLUB_CERT e CLUB_KEY | Percorsi dei due file PEM per HTTPS |
+| CLUB_ORIGIN | Origine completa se si usa un indirizzo differente tramite proxy |
+
+La cartella **dati** contiene il database SQLite, i profili, i codici di invito, le sessioni e i tornei. Tienila privata. Per un backup arresta prima Node e copia tutta la cartella. Per aggiornare il programma conserva la stessa cartella dati. Un riavvio mantiene i risultati conclusi, ma interrompe le partite in memoria. Gli incontri ufficiali interrotti ripartono da zero con lo stesso link. Non sono inclusi recupero password via email, integrazione con account aziendali o pubblicazione esterna.
+
+Per eseguire le verifiche dalla cartella del minisito usa un terminale con Node.js.
+
+```powershell
+node --test test/http.test.cjs test/stanze.test.cjs test/tornei.test.cjs test/voci.test.cjs
+```
+
+Le prove creano archivi temporanei separati. Non usare dati o password aziendali reali nei test.
