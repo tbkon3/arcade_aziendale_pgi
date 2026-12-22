@@ -10,7 +10,9 @@ class Rissa {
     const rest = shuffle(roster.map((_, i) => i).filter((i) => !players.some((p) => p.pick === i)));
     const all = players
       .map((p) => ({ name: p.name, uid: p.uid, pick: p.pick }))
-      .concat(rest.map((pick) => ({ name: roster[pick].name, pick, uid: 0 })));
+      .concat(
+        rest.slice(0, 13 - players.length).map((pick) => ({ name: roster[pick].name, pick, uid: 0 })),
+      );
     this.time = 0;
     this.edge = 0;
     this.waves = waves;

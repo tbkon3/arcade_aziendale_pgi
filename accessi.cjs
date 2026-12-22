@@ -35,7 +35,7 @@ module.exports = function accessi({ query, get, put, transaction }) {
     const invited = () => data.code && (data.code === get('invite') || data.code === get('bootstrap'));
     if (signup) {
       check(invited(), 'Codice di invito non valido.', 403);
-      check(integer(data.avatar, 0, 12), 'Seleziona un avatar.');
+      check(integer(data.avatar, 0, 13), 'Seleziona un avatar.');
     }
     const salt = signup || !old ? secret() : old.salt;
     const pass = await derive(data.password, salt, 64, {

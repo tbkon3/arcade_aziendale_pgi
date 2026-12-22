@@ -81,10 +81,12 @@ function drawLobby(m) {
      : ''
  }</div>
  ${Attesa.html()}
+ ${Attesa.stageHtml(m, me)}
  ${rosterGrid(selected, taken)}
  <p class="fine lobbyRow">${arena ? 'Segui la freccia arancione. Nei primi 4 secondi puoi muoverti al sicuro. Usa WASD o le frecce. Tieni premuto J o K per colpire. L esegue un lancio a distanza, I attiva la super, U para e Spazio ti fa scattare.' : 'A e D per spostarti, W per saltare, S per parare. J pugno, K calcio, L speciale, I ultimate, U provocazione.'} Su telefono usa la modalità orizzontale.</p>`;
   portraits($('#lobby'));
   Attesa.mount(selected);
+  Attesa.mountStage(m, me, (stage) => sendPlay('pick', { pick: selected, stage }));
   $('#invite').onclick = () => copy(location.href);
   $('#lobby')
     .querySelectorAll('[data-pick]')
@@ -94,7 +96,7 @@ function drawLobby(m) {
           Snd.init();
           Snd.sfx('confirm');
           Attesa.pick(+p.dataset.pick);
-          sendPlay('pick', { pick: +p.dataset.pick }).catch((e) => {
+          sendPlay('pick', { pick: +p.dataset.pick, stage: Attesa.stage() }).catch((e) => {
             Attesa.pick(null);
             toast(e.message);
           });
@@ -137,9 +139,21 @@ function begin(m) {
   $('#pause').hidden = watching || m.kind === 'rumble' || !!m.official;
   if (m.kind === 'duel') {
     [App.p1, App.p2] = m.players.map((p) => p.pick);
+    App.stageRule = m.stageRule ?? 'alternate';
+    App.stages = m.stages ?? [-1, -1];
     const vs = new VsScene();
     App.set(vs);
-    duelGame = new FightScene(vs.a, vs.b, { mode: 'lan', seed: m.seed, autoBlock: m.guard ?? true });
+    duelGame = new FightScene(
+      Regia.costume(vs.a, m.players[0].live),
+      Regia.costume(vs.b, m.players[1].live),
+      {
+        mode: 'lan',
+        seed: m.seed,
+        autoBlock: m.guard ?? true,
+        stages: App.stages,
+        stageRule: App.stageRule,
+      },
+    );
     if (m.mode === 'cpu') duelGame.f2.ctrl = new AICtrl(1);
     if (m.catchup) {
       Snd.setQuiet(true);
@@ -368,6 +382,15 @@ function draw(now) {
         const before = App.scene;
         if (!(before instanceof ResultScene && Premi.active())) before.update();
         if (before instanceof FightScene && App.scene instanceof ResultScene) {
+          if (App.p1 === 13 && !before.demo) {
+            api('manage', { action: 'trainingMy8' })
+              .then((reward) => {
+                if (reward.count === 3 && reward.live && !App.live)
+                  toast('Hai sbloccato MY8 LIVE! Cambia costume dal profilo.');
+                App.live = reward.live;
+              })
+              .catch(() => toast('Progresso costume non salvato.'));
+          }
           const first = before.winner === before.f1;
           const name = first
             ? 'il giocatore 1'
@@ -467,10 +490,18 @@ if (room) {
   view('lobby');
   listen();
 } else {
-  view('board');
+  view('lobby');
   touchKeys(false);
   $('#pause').hidden = false;
   $info.textContent = localMode === 'local' ? 'Due giocatori · stessa tastiera' : 'Partita libera · PC';
-  pickMode(localMode === 'local' ? 'local' : 'cpu');
+  const mode = localMode === 'local' ? 'local' : 'cpu';
+  api('stages')
+    .then(({ stageRules, my8 }) => {
+      App.live = my8.live;
+      App.stageRule = stageRules[mode];
+      pickMode(mode);
+      view('board');
+    })
+    .catch((e) => failed(e.message));
 }
 requestAnimationFrame(draw);

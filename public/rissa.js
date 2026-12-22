@@ -2,6 +2,22 @@
 class RissaView {
   constructor(meta, uid) {
     this.roster = meta.roster;
+    this.costumes = this.roster.map((p) =>
+      Regia.costume(
+        COLLEGHI[p.pick],
+        meta.players.some((q) => q.uid === p.uid && q.live),
+      ),
+    );
+    this.stagePicks = meta.players.map((p) => p.pick);
+    this.seed = meta.seed;
+    this.stageFor = (t) =>
+      scenarioPerTurno(
+        meta.stageRule,
+        meta.stages ?? [],
+        this.stagePicks,
+        meta.seed,
+        Math.floor(t / 1500),
+      );
     this.self = this.roster.findIndex((p) => p.uid === uid);
     this.s = null;
     this.last = 0;
@@ -12,7 +28,6 @@ class RissaView {
     this.snapshots = [];
     this.cursor = 0;
     this.bg = buffer((c) => {
-      c.drawImage(office, 0, 85, 1280, 461, 0, 0, 1280, 243);
       rect(c, 0, 240, 1280, 480, grad(c, 240, 430, '#939393', '#dddddd'));
       for (let i = 0; i < 8; i++) line(c, 0, 240 + i * 64, 1280, 240 + i * 64, '#17171742');
       for (let j = -7; j <= 7; j++) line(c, 640 + j * 92, 240, 640 + j * 181, 720, '#17171742');
@@ -29,7 +44,20 @@ class RissaView {
       for (let x = 0; x < W; x += 35) poly(c, gold, x, 234, x + 17, 234, x + 11, 239, x - 6, 239);
     });
   }
+  // Nell'ordine degli eventi della rissa, il primo bersaglio segue subito la super.
+  // Se si è mancato il colpo, la regia riprende soltanto Miotto.
+  superEvent(i, x, y, dir, age, id) {
+    const actor = COLLEGHI[this.roster[i].pick];
+    const effect = Caos.start(i, x, y, dir, actor, age);
+    if (actor.id === 'miotto' && id !== undefined) {
+      const hit = this.s.events.find(([n, type]) => n === id + 1 && type === 'hit');
+      if (hit) effect.target = COLLEGHI[this.roster[hit[2]].pick];
+    }
+    this.effects.push(effect);
+    return actor;
+  }
   receive(m) {
+    const recover = !this.s || m.events[0]?.[0] > this.last + 1;
     if (!this.s && m.time > 3) this.last = m.events.at(-1)?.[0] || 0;
     this.s = m;
     this.snapshots.push(m);
@@ -54,14 +82,23 @@ class RissaView {
         }
       } else if (type === 'hit' && i === this.self) Snd.sfx('kick');
       else if (type === 'ult') {
+        const actor = this.superEvent(i, x, y, v, 0, id);
         Snd.sfx('ultStart');
         if (i === this.self) {
-          const actor = COLLEGHI[this.roster[i].pick];
           Snd.say(actor.lines.ult, { actor });
         }
+        continue;
       }
-      if (!['in', 'kick', 'punch'].includes(type))
-        this.effects.push({ i, x, y, type, v, life: type === 'ult' ? 29 : 15 });
+      if (!['in', 'kick', 'punch'].includes(type)) this.effects.push({ i, x, y, type, v, life: 15 });
+    }
+    // Se si entra da spettatore a mossa iniziata, o la coda eventi è già scorsa,
+    // recupera solo le super ancora attive, senza riprodurre audio o danni passati.
+    if (recover) {
+      m.fighters.forEach(([x, y, dir, , , action, t], i) => {
+        if (action !== 'ult' || this.effects.some((e) => e.type === 'ult' && e.i === i)) return;
+        const launch = m.events.findLast((event) => event[1] === 'ult' && event[2] === i);
+        this.superEvent(i, x, y, dir, 18 - t, launch?.[0]);
+      });
     }
   }
   drawHud(c, s, focus) {
@@ -74,7 +111,7 @@ class RissaView {
     line(c, 1124, 17, 1124, 67, '#555555');
     label(c, left + ' IN GIOCO', 1016, 43, 30, cream);
     if (me) {
-      const ch = COLLEGHI[who.pick];
+      const ch = this.costumes[this.self];
       disc(c, 50, 42, 34, gold);
       drawPortraitHead(c, ch, 50, 46, 22 / ch.look.headR, false, 'normal', 6);
       note(c, 'TU', 104, 24, 17, gold, 'left');
@@ -186,6 +223,11 @@ class RissaView {
     this.drawn = now;
     this.t += dt;
     const s = this.s;
+    c.save();
+    c.translate(0, -195);
+    c.scale(1, 0.82);
+    Fondali.draw(c, this.stageFor(s?.time || 0), s?.time || 0, reduced, [], 0, this.seed);
+    c.restore();
     c.drawImage(this.bg, 0, 0);
     if (!s) {
       comicText(c, 'TIMBRATE IL CARTELLINO!', 640, 352, 69, gold, { extrude: ink });
@@ -213,10 +255,19 @@ class RissaView {
       })
       .filter(({ i, a }) => !a[8] && this.roster[i].enter <= s.time)
       .sort((a, b) => Number(a.i === this.self) - Number(b.i === this.self) || a.y - b.y);
+    const supers = this.effects.filter((e) => e.type === 'ult');
+    const busy = supers.length > 3;
+    for (const e of supers) {
+      const alive = !s.fighters[e.i][8];
+      if (alive && e.ch.id === 'olivari') continue;
+      const dancer = alive && e.ch.id === 'mutinelli' && items.find((item) => item.i === e.i);
+      if (dancer) Caos.draw(c, e, busy, dancer.x, dancer.y);
+      else Caos.draw(c, e, busy);
+    }
     let marker;
     for (const { a, i, x, y } of items) {
       const f = this.roster[i],
-        ch = COLLEGHI[f.pick],
+        ch = this.costumes[i],
         mine = i === this.self;
       const [, , dir, hp, mp, action, t, guard, dead, kills, walking, inv] = a;
       const z = (0.49 + 0.00043 * (y - 278)) * (mine ? 1.13 : 1),
@@ -236,7 +287,7 @@ class RissaView {
         expr = 'hurt';
       } else if (action) {
         expr = action === 'ult' ? 'ult' : 'attack';
-        const anim = ANIMS[action === 'special' ? 'throw' : action === 'ult' ? 'raise' : action];
+        const anim = ANIMS[action === 'special' ? 'throw' : action === 'ult' ? 'blast' : action];
         applyPose(p, t > 14 ? anim.w : anim.a);
       } else if (guard) {
         p.fa = [1.29, 1.52];
@@ -265,6 +316,10 @@ class RissaView {
       }
       const frame = walking ? Math.floor((this.t + i * 2) / 3) : Math.floor((this.t + i * 2) / 10);
       this.sprite(c, i, ch, p, expr, [frame, walking, action, t > 14, guard].join(':'), dir, z, x, y);
+      // La console segue le gambe del DJ. Gli altri effetti rimangono dietro i giocatori.
+      if (ch.id === 'olivari') {
+        for (const e of supers) if (e.i === i) Caos.draw(c, e, busy, x, y);
+      }
       const top = y - z * 216;
       if (mine) marker = [x, top];
       else if (!focus) {
@@ -290,6 +345,7 @@ class RissaView {
       }
     }
     for (const e of this.effects) {
+      if (e.type === 'ult') continue;
       c.save();
       c.globalAlpha = Math.min(1, e.life / 6);
       const x = e.x,
@@ -308,20 +364,18 @@ class RissaView {
         comicText(c, ko ? 'KO!' : e.type === 'hit' ? '-' + e.v : 'PARATA!', x, y, ko ? 38 : 19, cream, {
           lw: 4,
         });
-      } else if (e.type === 'ult') {
-        c.beginPath();
-        c.ellipse(x, e.y, 255 - e.life * 5, 120 - e.life * 2, 0, 0, TAU);
-        c.strokeStyle = gold;
-        c.lineWidth = 9;
-        c.stroke();
-        if (e.i === this.self) comicText(c, 'FUORI ORARIO!', clamp(x, 145, 1130), y - 92, 34, gold);
       } else if (e.type === 'special') {
         const a = (15 - e.life) / 15,
           xx = x + e.v * a * 411;
         line(c, xx - e.v * 90, y, xx, y, '#ff9135b0', 9);
         const id = COLLEGHI[this.roster[e.i].pick].id;
         if (id === 'papa') Entrate.icon(c, 'binder', xx, y, a * 7, 1.28);
-        else if (id === 'lescio') {
+        else if (id === 'miotto') {
+          c.translate(xx, y);
+          comicText(c, 'ZOOM 8X', 0, -32, 18, cream);
+          c.scale(e.v, 1);
+          Regia.telecamera(c, 0, 0, 0.26);
+        } else if (id === 'lescio') {
           c.translate(xx, y);
           c.scale(0.44, 0.44);
           drawCall(c, a * 30);

@@ -21,25 +21,8 @@ const DR = {
     c.arc(9, 0, 9, Math.PI - 1, Math.PI + 1);
     c.stroke();
   },
-  scissors(c) {
-    for (const s of [-1, 1]) {
-      c.save();
-      c.rotate(s * 0.32);
-      c.beginPath();
-      c.ellipse(20, 0, 24, 4.5, 0, 0, TAU);
-      fs(c, '#d8dce4', 2.5);
-      circ(c, -12, s * 5, 8);
-      c.lineWidth = 7;
-      c.strokeStyle = OUT;
-      c.stroke();
-      c.lineWidth = 4;
-      c.strokeStyle = '#e23b3b';
-      c.stroke();
-      c.restore();
-    }
-    circ(c, 0, 0, 3);
-    c.fillStyle = OUT;
-    c.fill();
+  scissors(c, p) {
+    Effetti.forbici(c, p);
   },
   slide(c) {
     rr(c, -38, -22, 76, 44, 3);
@@ -112,7 +95,12 @@ const DR = {
     c.lineTo(-6, -14);
     c.stroke();
   },
-  binder: drawFaldone,
+  binder(c) {
+    Effetti.faldone(c);
+  },
+  f24(c) {
+    Effetti.f24(c);
+  },
   logo(c) {
     starPath(c, 0, 0, 28, 0.42, 4);
     fs(c, '#2a8c8c', 3);
@@ -205,24 +193,10 @@ const DR = {
     c.fillText(p.txt, 0, 1);
   },
   panel(c, p) {
-    rr(c, -34, -110, 68, 110, 4);
-    fs(c, '#ffffff', 3);
-    c.fillStyle = p.col;
-    c.fillRect(-30, -104, 60, 26);
-    starPath(c, 0, -50, 16, 0.42, 4);
-    fs(c, p.col, 2.5);
-    c.fillStyle = '#555';
-    c.fillRect(-36, -4, 72, 6);
+    Fiera.stand(c, p);
   },
   wave(c, p) {
-    c.lineCap = 'round';
-    for (let i = 0; i < 3; i++) {
-      c.beginPath();
-      c.arc(-i * 14, 0, 40 + i * 6, -0.9, 0.9);
-      c.lineWidth = 7 - i * 2;
-      c.strokeStyle = `rgba(160,240,255,${0.9 - i * 0.25})`;
-      c.stroke();
-    }
+    Effetti.onda(c, p);
   },
 };
 const drawWith = (k) => (c, p) => spr(c, p, DR[k]);
@@ -270,6 +244,7 @@ function drawBigRocket(c, x, y, ang) {
   c.save();
   c.translate(0, 40);
   c.rotate(-Math.PI / 2);
+  if (c.getTransform().a < 0) c.scale(-1, 1);
   c.fillText('UÈ!', 0, 6);
   c.restore();
   c.restore();
@@ -417,7 +392,7 @@ function officeAction(f, o, g, ultimate) {
     const p = Object.assign({ t: 0, layer: 'back', life: 200 }, obj);
     p.paint = (c) => {
       if (reduced && f.ch.id === 'olivari' && p.layer === 'screen') return;
-      const label = ['cassano', 'papa', 'rega', 'licitra', 'cianciosi'].includes(f.ch.id);
+      const label = ['cassano', 'papa', 'licitra', 'cianciosi'].includes(f.ch.id);
       if (label && dir < 0 && f.ch.id !== 'licitra' && f.ch.id !== 'cianciosi') {
         const center = f.ch.id === 'cassano' ? p.x + 190 : D.x;
         c.save();
@@ -625,7 +600,7 @@ function officeAction(f, o, g, ultimate) {
           x: h.x,
           y: h.y,
           vx: 13,
-          vr: 0.55,
+          vr: 0,
           r: 26,
           dmg: 45,
           hit: { word: 'TAGLIATO!' },
@@ -812,7 +787,7 @@ function officeAction(f, o, g, ultimate) {
           y: h.y,
           x0: h.x,
           vx: 14,
-          vr: 0.4,
+          vr: 0.115,
           r: 26,
           dmg: 55,
           ret: true,
@@ -901,6 +876,21 @@ function officeAction(f, o, g, ultimate) {
             draw: drawWith('invoice'),
           }),
         );
+      }),
+    miotto: () =>
+      thrown('throw', 10, (h) => {
+        sfx('whoosh');
+        shot({
+          x: h.x,
+          y: h.y,
+          vx: 16,
+          r: 34,
+          dmg: 57,
+          hit: { word: 'ZOOM 8X!', wcol: '#ff790d' },
+          draw(c, p) {
+            Regia.telecamera(c, p.x, p.y, 0.39);
+          },
+        });
       }),
     olivari: () =>
       thrown('throw', 10, (h) => {
@@ -1031,31 +1021,11 @@ function officeAction(f, o, g, ultimate) {
       pose: 'blast',
       update(t) {
         if (t === 1)
-          this.ck = fob({
-            layer: 'front',
+          fob({
+            layer: 'back',
             life: 170,
             draw(c, o) {
-              const x = D.x,
-                y = GROUND - 330;
-              circ(c, x, y, 46);
-              fs(c, '#ffffff', 5);
-              for (let i = 0; i < 12; i++) {
-                const a = (i * TAU) / 12;
-                c.fillStyle = OUT;
-                c.fillRect(x + Math.cos(a) * 38 - 2, y + Math.sin(a) * 38 - 2, 4, 4);
-              }
-              c.lineCap = 'round';
-              c.strokeStyle = OUT;
-              c.lineWidth = 5;
-              c.beginPath();
-              c.moveTo(x, y);
-              c.lineTo(x + Math.cos(o.t * 0.5) * 32, y + Math.sin(o.t * 0.5) * 32);
-              c.stroke();
-              c.lineWidth = 6;
-              c.beginPath();
-              c.moveTo(x, y);
-              c.lineTo(x + Math.cos(o.t * 0.05) * 22, y + Math.sin(o.t * 0.05) * 22);
-              c.stroke();
+              Effetti.vortice(c, clamp(D.x, 218, W - 218), GROUND - 245, o.t);
             },
           });
         const L = [
@@ -1168,6 +1138,14 @@ function officeAction(f, o, g, ultimate) {
     mutinelli: {
       pose: null,
       update(t) {
+        if (t === 1)
+          fob({
+            layer: 'under',
+            life: 110,
+            draw(c, o) {
+              Palco.dance(c, clamp(D.x, 170, W - 170), GROUND, o.t);
+            },
+          });
         F.noGrav = true;
         F.vx = 0;
         if (t % 9 === 0 && t <= 81) {
@@ -1183,7 +1161,7 @@ function officeAction(f, o, g, ultimate) {
           hit(
             last ? 80 : 22,
             last
-              ? { heavy: true, word: 'CONTRATTO FIRMATO!', wcol: '#ffd23a', launch: 14, kb: 10 }
+              ? { heavy: true, word: 'PASSO PERFETTO!', wcol: '#ffd23a', launch: 14, kb: 10 }
               : { word: i % 3 ? false : undefined },
           );
         }
@@ -1210,9 +1188,7 @@ function officeAction(f, o, g, ultimate) {
             layer: 'screen',
             life: 150,
             draw(c, o) {
-              rr(c, 40, 146, 150, 46, 8);
-              fs(c, '#e23b3b', 4);
-              comicText(c, '● LIVE', 115, 169, 30, '#ffffff', { lw: 4 });
+              Palco.caster(c, 250, GROUND, o.t);
             },
           });
         const C = [
@@ -1228,7 +1204,7 @@ function officeAction(f, o, g, ultimate) {
           this.anim = i % 2 ? 'punch' : 'airpunch';
           this.at = t;
           hit(28, { word: false, kb: 3 });
-          S.fx.text(C[i], W / 2 + rand(-200, 200), 160 + (i % 3) * 50, {
+          S.fx.text(C[i], W / 2 + rand(-75, 75), 190 + (i % 3) * 50, {
             size: 42,
             color: '#ffffff',
             screen: true,
@@ -1239,7 +1215,7 @@ function officeAction(f, o, g, ultimate) {
         if (t === 104) {
           this.anim = 'raise';
           this.at = t;
-          hit(90, { heavy: true, launch: 15, kb: 6, word: 'GOOOL! ...EHM, KO!' });
+          hit(90, { heavy: true, launch: 15, kb: 6, word: 'GG! CHE FINALE!' });
         }
         return t > 150;
       },
@@ -1325,33 +1301,42 @@ function officeAction(f, o, g, ultimate) {
       update(t) {
         const R = this;
         if (t === 1) {
+          R.raptor = f.raptor;
           R.x = -260;
           R.hitDone = false;
           F.noGrav = true;
           sfx('steam');
-          S.fx.text('BIP! BIP! BIP!', W / 2, 140, {
+          S.fx.text(R.raptor ? 'TIRAMISÙ IN ARRIVO!' : 'BIP! BIP! BIP!', W / 2, 140, {
             size: 46,
             color: '#f2b705',
             screen: true,
             life: 60,
           });
           fob({
-            layer: 'front',
-            life: 999,
-            draw(c) {
-              if (R.x < W + 300) drawForklift(c, R.x, t);
+            layer: R.raptor ? 'under' : 'front',
+            life: 126,
+            draw(c, o) {
+              if (R.x >= W + 300) return;
+              if (R.raptor) Effetti.raptor(c, R.x, o.t);
+              else drawForklift(c, R.x, o.t);
             },
           });
         }
         R.x += 15;
         F.x = R.x - 34;
-        F.y = GROUND - 50;
+        F.y = GROUND - (R.raptor ? 112 : 50);
         F.face = 1;
         if (t % 3 === 0) S.fx.dust(R.x - 70, GROUND, 1);
         if (!R.hitDone && R.x + 120 > D.x - 60) {
           R.hitDone = true;
           if (D.y > -65)
-            hit(240, { heavy: true, launch: 13, kb: 22, word: 'CONSEGNA ESPRESSA!', wcol: '#f2b705' });
+            hit(240, {
+              heavy: true,
+              launch: 13,
+              kb: 22,
+              word: R.raptor ? 'CONSEGNA VELOCIRAPTOR!' : 'CONSEGNA ESPRESSA!',
+              wcol: '#f2b705',
+            });
           S.fx.debris(D.x, GROUND - 60, 14, '#c8995a');
         }
         if (R.x > W + 300) {
@@ -1362,6 +1347,7 @@ function officeAction(f, o, g, ultimate) {
         }
       },
       poseFn(t, P) {
+        if (this.raptor && !reduced) P.y = Math.sin(t * 0.36) * 5;
         P.fl = [1.4, -1.5];
         P.bl = [1.2, -1.4];
         P.fa = [1.2, 0.9];
@@ -1377,11 +1363,11 @@ function officeAction(f, o, g, ultimate) {
             x: D.x + g.range(-80, 80),
             y: -40,
             vy: 12,
-            vr: rand(-0.3, 0.3),
+            vr: rand(-0.045, 0.045),
             r: 26,
             dmg: 12,
             hit: { word: false, stop: 1 },
-            draw: drawWith('binder'),
+            draw: drawWith('f24'),
           });
           sfx('whoosh');
         });
@@ -1417,40 +1403,14 @@ function officeAction(f, o, g, ultimate) {
     baldo: {
       pose: 'raise',
       update(t) {
-        if (t === 1) {
-          S.fx.text('IN VETTA!', F.x + 40, GROUND - 330, {
-            size: 52,
-            color: '#ffffff',
-            burst: true,
-            life: 60,
-          });
+        if (t === 1)
           fob({
             layer: 'back',
-            life: 140,
+            life: 180,
             draw(c, o) {
-              const k = Math.min(1, o.t / 20);
-              c.globalAlpha = 0.9 * k;
-              c.fillStyle = '#9aa6b8';
-              c.beginPath();
-              c.moveTo(-100, GROUND - 40);
-              c.lineTo(260, GROUND - 40 - 420 * k);
-              c.lineTo(620, GROUND - 40);
-              c.closePath();
-              c.fill();
-              c.fillStyle = '#ffffff';
-              c.beginPath();
-              c.moveTo(170, GROUND - 40 - 315 * k);
-              c.lineTo(260, GROUND - 40 - 420 * k);
-              c.lineTo(350, GROUND - 40 - 315 * k);
-              c.lineTo(300, GROUND - 40 - 340 * k);
-              c.lineTo(260, GROUND - 40 - 310 * k);
-              c.lineTo(220, GROUND - 40 - 340 * k);
-              c.closePath();
-              c.fill();
-              c.globalAlpha = 1;
+              Fiera.montagna(c, o.t);
             },
           });
-        }
         const cols = ['#d6343c', '#2a8c8c', '#2f5fe0', '#f2b705', '#8a3dc9'];
         rain(t, 7, 24, 108, (i) => {
           shot({
@@ -1499,23 +1459,7 @@ function officeAction(f, o, g, ultimate) {
             layer: 'under',
             life: 160,
             draw(c, o) {
-              const p = 1 + Math.sin(o.t * 0.9) * 0.05;
-              for (let i = 0; i < 2; i++) {
-                const x = F.x - 140,
-                  y = GROUND - 120 - i * 122;
-                rr(c, x - 55, y, 110, 120, 6);
-                fs(c, '#22222a', 4);
-                for (const [cy, r] of [
-                  [34, 22],
-                  [84, 30],
-                ]) {
-                  circ(c, x, y + cy, r * p);
-                  fs(c, '#4a4a58', 3);
-                  circ(c, x, y + cy, r * 0.4 * p);
-                  c.fillStyle = '#16161c';
-                  c.fill();
-                }
-              }
+              Palco.larsen(c, clamp(F.x - 164, 160, W - 160), GROUND, o.t);
             },
           });
         if (t >= 24 && t <= 110 && t % 6 === 0) {
@@ -1547,68 +1491,57 @@ function officeAction(f, o, g, ultimate) {
     rega: {
       pose: 'blast',
       update(t) {
-        if (t === 1) {
-          const R = this;
-          R.n = 0;
+        if (t === 1)
           fob({
             layer: 'front',
-            life: 150,
-            draw(c) {
-              if (R.n <= 0) return;
-              c.lineCap = 'round';
-              for (const [lw, col] of [
-                [16, OUT],
-                [11, '#ffffff'],
-              ]) {
-                c.lineWidth = lw;
-                c.strokeStyle = col;
-                c.beginPath();
-                for (let i = 0; i < R.n; i++) {
-                  const a = i * 0.35,
-                    y = GROUND - 10 - i * 2.4 + D.y;
-                  if (Math.sin(a) > -0.2) c.lineTo(D.x + Math.cos(a) * 85, y);
-                  else c.moveTo(D.x + Math.cos(a) * 85, y);
-                }
-                c.stroke();
-              }
+            life: 132,
+            draw(c, o) {
+              Effetti.conti(c, D.x, GROUND + D.y, o.t);
             },
           });
+        if (t < 90 && t % 10 === 0) {
+          hit(16, { word: false, stop: 1 });
+          sfx('tick');
         }
-        if (t < 90) {
-          this.n += 1;
-          if (t % 10 === 0) {
-            hit(16, { word: false, stop: 1 });
-            S.fx.text(
-              '+' + Math.floor(rand(100, 999)) + ',00',
-              D.x + rand(-80, 80),
-              GROUND - rand(100, 220),
-              { size: 26, color: '#8cff5a', life: 35 },
-            );
-            sfx('tick');
-          }
-        }
-        if (t === 100) {
-          const R = this;
-          R.ty = -160;
+        if (t === 100)
           fob({
             layer: 'front',
             life: 100,
-            draw(c) {
-              rr(c, D.x - 120, R.ty, 240, 90, 10);
-              fs(c, '#2a9a4a', 5);
-              comicText(c, 'TOTALE', D.x, R.ty + 28, 30, '#ffffff', { lw: 4 });
-              comicText(c, '-999,99 €', D.x, R.ty + 64, 36, '#f97316', { lw: 5 });
+            draw(c, o) {
+              const y = Math.min(GROUND - 158, -120 + 22 * o.t);
+              Effetti.cartello(c, clamp(D.x, 180, W - 180), y);
             },
           });
-        }
-        if (t > 100 && this.ty < GROUND - 260) {
-          this.ty += 22;
-          if (this.ty >= GROUND - 260) {
-            hit(120, { heavy: true, launch: 12, word: 'I CONTI TORNANO!' });
-            sfx('quake');
-          }
+        if (t === 126) {
+          hit(120, { heavy: true, launch: 12, word: false });
+          sfx('quake');
         }
         return t > 175;
+      },
+    },
+    miotto: {
+      pose: 'blast',
+      update(t) {
+        if (t === 1)
+          fob({
+            layer: 'front',
+            life: 140,
+            draw(c, o) {
+              Regia.fan(c, D.x, GROUND + D.y - 139, o);
+            },
+          });
+        if (t < 102 && t % 34 === 19) {
+          const last = t === 87;
+          hit(last ? 110 : 66, { heavy: last, launch: last ? 12 : 0, kb: last ? 6 : 1, word: false });
+          sfx(last ? 'heavy' : 'tick');
+          S.fx.spark(D.x, GROUND - 125, '#ff7514', 10, 12);
+        }
+        if (t === 105) S.fx.confetti(D.x, GROUND - 245, 32, ['#ff7812', '#ffffff', '#ff2344']);
+        return t >= 142;
+      },
+      poseFn(t, P) {
+        applyPose(P, (t < 102 ? ANIMS.punch : ANIMS.raise)[t < 102 && t % 34 < 17 ? 'w' : 'a']);
+        return true;
       },
     },
     olivari: {
@@ -1646,19 +1579,7 @@ function officeAction(f, o, g, ultimate) {
             layer: 'front',
             life: 170,
             draw(c, o) {
-              const x = F.x + 10,
-                y = GROUND - 92;
-              rr(c, x - 10, y, 190, 92, 6);
-              fs(c, '#1d1d26', 4);
-              for (const dx of [36, 134]) {
-                circ(c, x + dx, y + 24, 26);
-                fs(c, '#2c2c36', 3);
-                spr(c, { x: x + dx, y: y + 24, rot: o.t * 0.3 }, (cc) => DR.vinyl(cc));
-              }
-              for (let i = 0; i < 9; i++) {
-                c.fillStyle = `hsl(${(o.t * 8 + i * 40) % 360},90%,60%)`;
-                c.fillRect(x + 6 + i * 19, y + 70, 14, 8);
-              }
+              Palco.dj(c, clamp(F.x + 12, 165, W - 165), GROUND, o.t);
             },
           });
         }
@@ -1717,12 +1638,12 @@ COLLEGHI.forEach((c, i) => {
   c.speed = 3.4 + 0.45 * c.stats.velocita;
   c.jumpV = 15 + 0.4 * c.stats.velocita;
   c.ranged = !['mutinelli', 'milanovski', 'cianciosi'].includes(c.id);
-  const s = [10, 12, 10, 10, 8, 10, 10, 14, 10, 10, 18, 10, 10][i];
+  const s = [10, 12, 10, 10, 8, 10, 10, 14, 10, 10, 18, 10, 10, 10][i];
   SPECIALS[c.id] = {
     s,
     a: 4,
     r: c.id === 'mutinelli' ? 28 : c.id === 'milanovski' ? 10 : 16,
-    cool: [40, 50, 90, 45, 55, 80, 70, 60, 45, 40, 35, 45, 45][i],
+    cool: [40, 50, 90, 45, 55, 80, 70, 60, 45, 40, 35, 45, 45, 50][i],
     anim: 'throw',
     keepVel: true,
     onFrame(f, o, g, t) {

@@ -59,6 +59,7 @@ async function request(req, res) {
       }
       if (p.startsWith('/api/')) {
         check(u, 'Accedi per continuare.', 401);
+        if (p === '/api/stages') return send({ stageRules: S.stageRules(), my8: S.my8(u.id) });
         if (p === '/api/turn') return send({ ready: S.turn(u.id) });
         if (p === '/api/state')
           return send({

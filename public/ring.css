@@ -89,6 +89,55 @@ body.running {
   gap: 10px;
   margin: 12px 0;
 }
+.stagePicker {
+  display: grid;
+  grid-template-columns: 134px minmax(0, 1fr) minmax(286px, 30%);
+  align-items: center;
+  gap: 14px;
+  background: white;
+  border: var(--line);
+  border-radius: 12px;
+  margin: 0 0 16px;
+  padding-right: 14px;
+  overflow: hidden;
+}
+.stagePicker canvas {
+  width: 100%;
+  display: block;
+}
+.stagePicker label {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  font-size: 15px;
+}
+.stagePicker select {
+  padding: 9px;
+  background: #fff1e7;
+  font-weight: 700;
+}
+.stagePicker h3 {
+  font-size: 23px;
+}
+.stagePicker:not(:has(select)) {
+  grid-template-columns: 134px minmax(0, 1fr);
+}
+@media (max-width: 860px) {
+  .stagePicker,
+  .stagePicker:not(:has(select)) {
+    padding: 10px;
+    grid-template-columns: 28% minmax(0, 1fr);
+    gap: 9px;
+  }
+  .stagePicker label {
+    grid-column: 1 / -1;
+  }
+  .stagePicker h3 {
+    font-size: 20px;
+  }
+  .stagePicker p {
+    font-size: 13px;
+  }
+}
 .warmup {
   margin: 16px 0;
   display: grid;
@@ -266,6 +315,27 @@ body.running {
 }
 #lobby h1 {
   font-size: clamp(35px, 5vw, 58px);
+}
+@media (min-width: 951px) and (max-height: 880px) {
+  #lobby .head,
+  #lobby .panel,
+  .warmup,
+  .stagePicker {
+    margin: 10px 0;
+  }
+  #lobby .head h1 {
+    font-size: 42px;
+  }
+  #lobby .panel {
+    padding: 8px 14px;
+    gap: 5px;
+  }
+  #lobby .portrait canvas {
+    max-height: 99px;
+  }
+  .warmup {
+    grid-template-columns: 200px 1fr 250px;
+  }
 }
 .lobbyRow {
   margin: 16px 0;

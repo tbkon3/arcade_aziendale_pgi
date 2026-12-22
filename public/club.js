@@ -78,23 +78,25 @@ function liveRows(list) {
   );
 }
 function home() {
-  return `${playing()}<section class="between intro"><div><p class="eyebrow">Bentornato nel ring, ${esc(data.me.name)}</p><h1>Partita libera</h1></div><div class="actions"><a class="chip" href="/ufficio/anteprime.html">I 13 lottatori</a><a class="chip" href="/ufficio/mosse.html">Palestra</a>${cmd('Comandi', 'help')}${cmd('Effetti', 'motion')}</div></section>
+  return `${playing()}<section class="between intro"><div><p class="eyebrow">Bentornato nel ring, ${esc(data.me.name)}</p><h1>Partita libera</h1></div><div class="actions"><a class="chip" href="/ufficio/anteprime.html">I ${COLLEGHI.length} lottatori</a><a class="chip" href="/ufficio/mosse.html">Palestra</a>${cmd('Comandi', 'help')}${cmd('Effetti', 'motion')}</div></section>
  <div class="modes">
  <a class="tile" href="/partita.html?mode=cpu" style="--tint:#f97316">${tag('1 giocatore')}<div class="art">${faceTag(0)}</div><div class="cap"><h2>Contro il PC</h2><i class="arrow">→</i><p>Scegli il rivale e uno dei tre livelli di difficoltà.</p></div></a>
  <button class="tile" data-action="vs" style="--tint:#222222">${tag('1 contro 1')}<div class="art pair">${faceTag(4, false, 'attack')}${faceTag(12, true, 'attack')}<strong>VS</strong></div><div class="cap"><h2>Sfida un collega</h2><i class="arrow">→</i><p>Stessa tastiera oppure un link per giocare in rete.</p></div></button>
- <button class="tile" data-action="rumble" style="--tint:#ff9149">${tag('Fino a 13 giocatori')}<div class="art trio">${faceTag(7)}${faceTag(2, true)}${faceTag(6, false, 'attack')}</div><div class="cap"><h2>Rissa in ufficio</h2><i class="arrow">→</i><p>Tutti contro tutti. L’ultimo in piedi conquista l’ufficio.</p></div></button>
+ <button class="tile" data-action="rumble" style="--tint:#ff9149">${tag('Fino a ' + COLLEGHI.length + ' giocatori')}<div class="art trio">${faceTag(7)}${faceTag(2, true)}${faceTag(6, false, 'attack')}</div><div class="cap"><h2>Rissa in ufficio</h2><i class="arrow">→</i><p>Tutti contro tutti. L’ultimo in piedi conquista l’ufficio.</p></div></button>
  </div>${data.live.length ? '<div class="section between"><h2>In diretta</h2><a href="#diretta" class="link">Tutte le dirette →</a></div>' + liveRows(data.live.slice(0, 2)) : ''}<div class="between section"><h2>Tornei in ufficio</h2><a href="#tornei" class="link">Tutti i tornei →</a></div>${events(data.events.filter((t) => !['done', 'cancel'].includes(t.phase)).slice(0, 3))}`;
 }
 function history() {
   const { me: m, totals: t, history: h } = data;
   return `<div class="intro between"><h1>Il mio profilo</h1>${cmd('Esci', 'logout', 'secondary')}</div>
  <div class="panel profile">${faceTag(m.avatar)}<div><p class="eyebrow">${m.admin ? 'Amministratore' : 'Giocatore'} · dal ${date(m.created)}</p><h2>${esc(m.name)}</h2><p>${t.played} incontri in rete · ${t.wins} vittorie · ${data.events.filter((t) => t.champion === m.id).length} tornei vinti</p></div>${cmd('Modifica profilo', 'profile', 'primary')}</div>
+ <div class="panel between"><div><p class="eyebrow">Costume · Miotto</p><h3>MY8 LIVE · ${data.my8.count}/3</h3><p>${data.my8.count < 3 ? 'Completa tre incontri con MY8 per avere il cappello arancione. Vale anche l’allenamento come giocatore 1.' : data.my8.live ? 'In uso · Cappellone e visiera' : 'In uso · Cuffie da regia'}</p></div>${data.my8.count === 3 ? cmd(data.my8.live ? 'Indossa le cuffie' : 'Indossa il cappello', 'costume', 'secondary') : ''}</div>
  ${playing()}<h2 class="section">Ultimi incontri in rete</h2><div class="panel">${h.length ? `<div class="scroll"><table><thead><tr><th>Data</th><th>Evento</th><th>Risultato</th><th>Esito</th></tr></thead><tbody>${h.map((e) => `<tr><td>${date(e.at)}</td><td>${esc(e.title)}</td><td>${esc(e.result)}</td><td class="${e.won ? 'green' : ''}"><b>${e.won ? 'Vittoria' : 'Sconfitta'}</b></td></tr>`).join('')}</tbody></table></div>` : '<p>Ancora nessun incontro in rete. Sfida un collega per iniziare!</p>'}<p class="fine">Le sfide al PC e sulla stessa tastiera sono allenamenti e non contano nello storico.</p></div>`;
 }
 function listPage(admin) {
   const ended = (t) => ['done', 'cancel'].includes(t.phase);
   return `<div class="intro between"><h1>${admin ? 'Amministrazione' : 'Tornei'}</h1>${data.me.admin ? cmd('+ Crea torneo', 'create', 'primary') : ''}</div>
  ${admin ? `<div class="panel between"><div><h3>Codice invito</h3><p>${data.users.length} profili registrati. Condividi il codice solo con i colleghi.</p><details><summary>Mostra il codice</summary><code>${esc(data.invite)}</code> ${cmd('Copia', 'copyInvite')}</details></div>${cmd('Cambia codice', 'invite', 'secondary')}</div><div class="panel between"><div><h3>Attesa della rissa · ${data.rumbleWait} s</h3><p>Il timer parte alla prima scelta. Vale per entrambe le modalità.</p></div>${cmd('Modifica attesa', 'rumbleWait', 'secondary')}</div>` : playing()}
+ ${admin ? `<div class="panel between"><div><h3>Scenari</h3><p>Assegna uno sfondo fisso o lascia la scelta ai giocatori. Puoi usare regole diverse per ogni torneo.</p></div>${cmd('Configura scenari', 'stageRules', 'secondary')}</div>` : ''}
  <h2 class="section">In programma e in corso</h2>${events(data.events.filter((t) => !ended(t)))}
  ${data.events.some(ended) ? '<h2 class="section">Archivio</h2>' + events(data.events.filter(ended)) : ''}`;
 }
@@ -144,6 +146,7 @@ function detail(t) {
     .join('');
   return `<div class="details stack"><div class="between"><a class="link" href="#tornei">← Tornei</a>${cmd('Copia link del torneo', 'share')}</div><div>${statusTag(t)}</div><h1>${esc(t.name)}</h1>
  <p>${typeName(t)} · ${t.players.length}/${t.limit} iscritti · Vince chi conquista due round.</p>
+ ${!['cancel', 'done'].includes(t.phase) ? `<p><b>Scenari</b> · ${esc(stageRuleName(t.stageRule === 'inherit' || !t.stageRule ? data.stageRules.tournament : t.stageRule))}</p>` : ''}
  ${t.kind === 'groups' ? `<p>Gironi bilanciati fino a ${t.size} persone, sola andata. Si qualificano ${t.pass} per girone. A parità di vittorie contano gli scontri fra i pari merito, poi la differenza round e infine l’ordine del sorteggio iniziale.</p>` : ''}
  <div class="actions">${open ? (joined ? cmd('Ritira iscrizione', 'withdraw', 'secondary') : cmd('Iscriviti', 'enroll', 'primary')) : ''}
  ${a && open ? cmd('Avvia torneo', 'begin', 'primary') + cmd('Modifica', 'edit', 'secondary') : ''}
@@ -199,16 +202,67 @@ async function refresh(force = false) {
     toast(e.message);
   }
 }
+const stageModes = {
+  cpu: 'Contro il PC',
+  local: 'Stessa tastiera',
+  duel: 'Duelli in rete',
+  rumble: 'Risse',
+  tournament: 'Tornei',
+};
+const stageRules = {
+  alternate: 'A turno, scelgono i giocatori',
+  first: 'Decide il primo giocatore',
+  character: 'A turno, in base al personaggio',
+  random: 'Sorteggio a ogni cambio',
+};
+function stageRuleName(value) {
+  return stageRules[value] ?? 'Fisso · ' + Fondali.names[Number(value)];
+}
+function stageField(key, label, value, inherit = false) {
+  const option = (k, title) =>
+    `<option value="${k}" ${k === value ? 'selected' : ''}>${esc(title)}</option>`;
+  const rules = Object.entries(stageRules)
+    .map(([k, title]) => option(k, title))
+    .join('');
+  const scenes = Fondali.names.map((name, i) => option(String(i), name)).join('');
+  return `<label>${label}<select name="${key}">
+    ${inherit ? option('inherit', 'Regola generale dei tornei') : ''}
+    <optgroup label="Scelta degli scenari">${rules}</optgroup>
+    <optgroup label="Scenario fisso">${scenes}</optgroup>
+  </select></label>`;
+}
+function editStageRules() {
+  const fields = Object.entries(stageModes)
+    .map(([key, title]) => stageField(key, title, data.stageRules[key]))
+    .join('');
+  const d = modal(`<form id="stageRules"><h2>Scenari</h2>
+    <p>Nei duelli si cambia a ogni round e nelle risse ogni 25 secondi. Se decide il primo giocatore, il suo scenario resta per tutto l’incontro.</p>
+    <div class="stageModes">${fields}</div>
+    <p class="fine">Ogni torneo può avere una regola propria. Impostala prima del sorteggio.</p>
+    <p class="formError" role="alert"></p><button class="primary">Salva scenari</button></form>`);
+  d.querySelector('form').onsubmit = (e) => {
+    e.preventDefault();
+    manage({ action: 'stageRules', stageRules: Object.fromEntries(new FormData(e.target)) });
+  };
+}
 function edit(t) {
   const d =
     modal(`<form><h2>${t ? 'Modifica torneo' : 'Nuovo torneo'}</h2><label>Nome<input name="name" required minlength="2" maxlength="56" placeholder="Coppa della pausa caffè" value="${esc(t?.name)}"></label>
  <label>Formula<select name="kind"><option value="ko">Eliminazione diretta</option><option value="groups">Gironi e fase a eliminazione diretta</option></select></label>
  <label>Numero massimo di iscritti<input name="limit" type="number" min="2" max="64" required value="${t?.limit || 32}"></label>
  <div class="cols" id="groupFields"><label>Posti per girone<input required name="size" type="number" min="2" max="12" value="${t?.size || 4}"></label><label>Qualificati per girone<input required name="pass" type="number" min="1" max="11" value="${t?.pass || 2}"></label></div>
- <div class="fine" id="preview"></div><p class="formError"></p><button class="primary">${t ? 'Salva' : 'Apri iscrizioni'}</button></form>`);
+ <div class="fine" id="preview"></div>
+ ${stageField('stageRule', 'Scenari del torneo', t?.stageRule || 'inherit', true)}
+ <p class="fine" id="stageSummary"></p>
+ <p class="formError"></p><button class="primary">${t ? 'Salva' : 'Apri iscrizioni'}</button></form>`);
   const f = d.querySelector('form');
   f.kind.value = t?.kind || 'ko';
   f.oninput = () => {
+    const rule = f.elements.stageRule.value;
+    $('#stageSummary').textContent =
+      rule === 'inherit'
+        ? 'Regola generale · ' + stageRuleName(data.stageRules.tournament)
+        : 'Solo per questo torneo · ' + stageRuleName(rule);
     const groups = f.kind.value === 'groups';
     $('#groupFields').hidden = !groups;
     f.size.disabled = f.pass.disabled = !groups;
@@ -230,6 +284,7 @@ function edit(t) {
       size: +f.size.value,
       pass: +f.pass.value,
       limit: +f.limit.value,
+      stageRule: f.elements.stageRule.value,
     });
   };
 }
@@ -253,8 +308,14 @@ document.addEventListener('click', async (e) => {
     `<button class="option" data-action="${id}"><b>${title}</b>${body}</button>`;
   try {
     switch (action) {
+      case 'costume':
+        await manage({ action, live: !data.my8.live });
+        break;
       case 'replay':
         Premi.show({ awards: t.awards });
+        break;
+      case 'stageRules':
+        editStageRules();
         break;
       case 'rumbleWait': {
         const d = modal(`<form><h2>Attesa della rissa</h2>
@@ -274,7 +335,7 @@ document.addEventListener('click', async (e) => {
         break;
       case 'rumble':
         modal(
-          `<div class="stack"><h2>Rissa in ufficio</h2>${option('waves', 'Ingressi a coppie', 'Entrate ogni 4,5 secondi in ordine casuale. Il tredicesimo entra da solo.')}${option('all', 'Tutti insieme', 'Tredici lottatori sul ring dopo il conto alla rovescia.')}<p class="fine">Scegli il personaggio e invita i colleghi. I bot completano la rissa. Si parte ${data.rumbleWait} s dopo la prima scelta, anche se qualcuno è indeciso. All’ingresso segui la freccia arancione e muoviti per 4 secondi al sicuro. Ogni KO restituisce 50 punti vita. Dopo 75 secondi l’arena si restringe.</p></div>`,
+          `<div class="stack"><h2>Rissa in ufficio</h2>${option('waves', 'Ingressi a coppie', 'Una nuova coppia sul ring ogni 4,5 secondi, in ordine casuale.')}${option('all', 'Tutti insieme', COLLEGHI.length + ' lottatori sul ring dopo il conto alla rovescia.')}<p class="fine">Scegli il personaggio e invita i colleghi. I bot completano la rissa. Si parte ${data.rumbleWait} s dopo la prima scelta, anche se qualcuno è indeciso. All’ingresso segui la freccia arancione e muoviti per 4 secondi al sicuro. Ogni KO restituisce 50 punti vita. Dopo 75 secondi l’arena si restringe.</p></div>`,
         );
         break;
       case 'local':
@@ -295,7 +356,7 @@ document.addEventListener('click', async (e) => {
         break;
       case 'help':
         modal(
-          `<div class="stack"><h2>Comandi</h2><p><b>Duello</b> · A e D per spostarti, W per saltare, S per parare. J pugno, K calcio, L speciale, I ultimate a barra piena, U provocazione. Prova J → J → K → L.</p><p><b>Secondo giocatore sullo stesso PC</b> · Frecce e tasti 1–5, anche sul tastierino.</p><p><b>Rissa</b> · WASD o frecce per muoverti. Tieni J o K per colpire più volte, L esegue un lancio a distanza, I attiva la super, U para e Spazio ti fa scattare.</p><p>Su schermi touch usa i tasti virtuali in orizzontale. M per l’audio. P per mettere in pausa i duelli liberi.</p></div>`,
+          `<div class="stack"><h2>Comandi</h2><p><b>Scenari</b> · Prima di confermare il personaggio, premi I o tocca la miniatura per scegliere lo scenario. In rete usa il menu della lobby. L’amministratore può impostare uno scenario per tutti.</p><p><b>Duello</b> · A e D per spostarti, W per saltare, S per parare. J pugno, K calcio, L speciale, I ultimate a barra piena, U provocazione. Prova J → J → K → L. Con Salsa Dolce premi I per il velociraptor o giù + I per il muletto.</p><p><b>Secondo giocatore sullo stesso PC</b> · Frecce e tasti 1–5, anche sul tastierino.</p><p><b>Rissa</b> · WASD o frecce per muoverti. Tieni J o K per colpire più volte, L esegue un lancio a distanza, I attiva la super, U para e Spazio ti fa scattare.</p><p>Su schermi touch usa i tasti virtuali in orizzontale. M per l’audio. P per mettere in pausa i duelli liberi.</p></div>`,
         );
         break;
       case 'logout':

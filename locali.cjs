@@ -11,15 +11,26 @@ function command(u, b) {
   if (b.action === 'open') {
     check(
       ['cpu', 'local'].includes(b.mode) &&
-        integer(b.a, 0, 12) &&
-        integer(b.b, 0, 12) &&
+        integer(b.a, 0, 13) &&
+        integer(b.b, 0, 13) &&
         integer(b.seed, 0, 4294967295),
       'Dati del duello non validi.',
     );
+    const stages = b.stages ?? [-1, -1];
+    check(
+      Array.isArray(stages) && stages.length === 2 && stages.every((n) => integer(n, -2, 13)),
+      'Scenari non validi.',
+    );
+    const stageRule = require('./archivio.cjs').validRule(b.stageRule ?? 'alternate');
     for (const r of sessions.values()) if (r.uid === u.id) stop(r);
     const key = id();
     const players = [
-      { uid: u.id, name: u.name, pick: b.a },
+      {
+        uid: u.id,
+        name: u.name,
+        pick: b.a,
+        ...(b.a === 13 && require('./archivio.cjs').my8(u.id).live ? { live: true } : {}),
+      },
       { uid: 0, name: b.mode === 'cpu' ? 'Computer' : 'Giocatore 2', pick: b.b },
     ];
     sessions.set(key, {
@@ -31,7 +42,16 @@ function command(u, b) {
       stamp: Date.now(),
       log: [],
       count: 0,
-      start: { type: 'begin', kind: 'duel', mode: b.mode, seed: b.seed, guard: !!b.guard, players },
+      start: {
+        type: 'begin',
+        kind: 'duel',
+        mode: b.mode,
+        stages,
+        stageRule,
+        seed: b.seed,
+        guard: !!b.guard,
+        players,
+      },
       status: 'play',
       score: [0, 0],
       label: b.mode === 'cpu' ? 'Allenamento contro il PC' : 'Stessa tastiera',

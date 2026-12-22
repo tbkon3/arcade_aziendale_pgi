@@ -97,51 +97,27 @@ function drawFighterWorld(ctx, f, g) {
   }
 }
 
+// Ritratti nelle schermate VS, ultimate e risultati.
 function drawBubble(ctx, f) {
-  const b = f.bubble;
-  if (!b) return;
-  const sc = b.t < 8 ? easeOutBack(b.t / 8) : 1;
-  ctx.save();
-  ctx.font = 'bold 17px "Trebuchet MS", Arial, sans-serif';
-  const words = b.text.split(' '),
-    lines = [];
-  let cur = '';
-  for (const w of words) {
-    const t = cur ? cur + ' ' + w : w;
-    if (ctx.measureText(t).width > 230 && cur) {
-      lines.push(cur);
-      cur = w;
-    } else cur = t;
+  Inquadratura.dialoghi(ctx, [{ ...f, h: 0, r: 0 }], {
+    top: f.y - 113,
+    bottom: f.y - 26,
+    size: 23,
+    max: 350,
+  });
+}
+function drawFightBubbles(ctx, g, actors) {
+  if (!actors.some((a) => a.bubble)) return;
+  const occupied = [];
+  for (const f of [g.f1, g.f2]) {
+    if (f.comboShow > 0 && f.comboDisp >= 2)
+      occupied.push({ x: f.side ? W - 320 : 0, y: 120, w: 320, h: 100 });
   }
-  lines.push(cur);
-  const bw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 26,
-    bh = lines.length * 21 + 16;
-  let x = clamp(f.x, bw / 2 + 10, W - bw / 2 - 10);
-  const top = Math.max(150, f.y - f.hurtH - 40 - bh);
-  ctx.translate(x, top + bh);
-  ctx.scale(sc, sc);
-  ctx.translate(-x, -(top + bh));
-  rr(ctx, x - bw / 2, top, bw, bh, 14);
-  fs(ctx, '#ffffff', 3.5);
-  const tx = clamp(f.x, x - bw / 2 + 20, x + bw / 2 - 20);
-  ctx.beginPath();
-  ctx.moveTo(tx - 10, top + bh - 2);
-  ctx.lineTo(tx + 4, top + bh + 18);
-  ctx.lineTo(tx + 12, top + bh - 2);
-  ctx.closePath();
-  fs(ctx, '#ffffff', 0);
-  ctx.strokeStyle = OUT;
-  ctx.lineWidth = 3.5;
-  ctx.beginPath();
-  ctx.moveTo(tx - 10, top + bh);
-  ctx.lineTo(tx + 4, top + bh + 18);
-  ctx.lineTo(tx + 12, top + bh);
-  ctx.stroke();
-  ctx.fillStyle = OUT;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  lines.forEach((l, i) => ctx.fillText(l, x, top + 9 + i * 21));
-  ctx.restore();
+  const b = g.stage.reactions.banner;
+  if (b && g.time - b.at < 88) occupied.push({ x: 445, y: 122, w: 390, h: 88 });
+  if (g.phase === 'ko') occupied.push({ x: 260, y: 135, w: 760, h: 260 });
+  if (g.phase === 'roundEnd') occupied.push({ x: 230, y: 140, w: 820, h: 119 });
+  Inquadratura.dialoghi(ctx, actors, { top: 150, size: 24, occupied });
 }
 
 // =============================================================
@@ -153,6 +129,9 @@ class FightScene {
     this.autoBlock = opts.autoBlock ?? App.autoBlock;
     this.seed = opts.seed ?? (Math.random() * 4294967296) >>> 0;
     this.initialSeed = this.seed;
+    this.stages = opts.stages ?? [-1, -1];
+    this.stageRule = opts.stageRule ?? 'alternate';
+    this.picks = [c1, c2].map((ch) => COLLEGHI.findIndex((p) => p.id === ch.id));
     this.random = () => (this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0) / 4294967296;
     this.range = (a, b) => a + this.random() * (b - a);
     this.demo = !!opts.demo;
@@ -160,6 +139,8 @@ class FightScene {
     this.time = 0;
     this.fx = new FX();
     this.projectiles = [];
+    if (!this.demo && this.mode !== 'lan' && typeof Regia !== 'undefined')
+      c1 = Regia.costume(c1, App.live);
     this.f1 = new Fighter(c1, 0, this.demo ? new AICtrl(1) : new Human(), this);
     this.f2 = new Fighter(
       c2,
@@ -317,8 +298,10 @@ class FightScene {
     this.screenFlash = 1;
     Snd.sfx('ko');
     Snd.say('K.O.!');
-    this.fx.text(byUlt ? 'LICENZIATO!' : 'KO!', W / 2, H / 2 - 60, {
-      size: byUlt ? 118 : 170,
+    // Il timbro di Rega atterra sotto la scritta di fine round.
+    const bilancio = byUlt && att.ch.id === 'rega';
+    this.fx.text(byUlt ? 'LICENZIATO!' : 'KO!', W / 2, bilancio ? 255 : H / 2 - 60, {
+      size: bilancio ? 78 : byUlt ? 118 : 170,
       color: '#ff3b30',
       burst: true,
       life: 130,
@@ -617,14 +600,12 @@ class FightScene {
       tm = this.time;
     const sx = tr * 16 * (Math.sin(tm * 1.7) + Math.sin(tm * 3.1) * 0.5),
       sy = tr * 12 * (Math.sin(tm * 2.3) + Math.sin(tm * 2.9) * 0.5);
-    const z = reduced ? 1 : 1 + Math.min(0.115, Math.max(0, this.cam.z - 1)),
-      cx = clamp(this.cam.x, W / (2 * z), W - W / (2 * z)),
-      cy = clamp(this.cam.y, H / (2 * z), H - H / (2 * z));
-    ctx.translate(W / 2 + sx, H / 2 + sy);
-    ctx.scale(z, z);
-    ctx.rotate(tr * 0.012 * Math.sin(tm * 1.3));
-    ctx.translate(-cx, -cy);
+    const actors = [this.f1, this.f2].map((f) =>
+      Inquadratura.attore(f.ch, f.x, f.y, f.sc, f.state, f.bubble),
+    );
+    const view = Inquadratura.camera(actors, 134, sx, sy, this.cam);
     this.stage.drawBack(ctx, this);
+    view.apply(ctx);
     for (const p of this.props) if (['under', 'back'].includes(p.layer)) p.paint(ctx);
     if (this.smashMark) {
       const k = 0.5 + 0.5 * Math.sin(this.time * 0.5);
@@ -638,7 +619,7 @@ class FightScene {
       ctx.strokeStyle = `rgba(255,60,40,${0.5 + k * 0.5})`;
       ctx.stroke();
       ctx.restore();
-      comicText(ctx, '!', this.smashMark.x, 120, 120, '#ff3b30');
+      comicText(ctx, '!', this.smashMark.x, 220, 100, '#ff3b30');
     }
     for (const f of [this.f1, this.f2]) {
       const h = Math.max(0, GROUND - f.y),
@@ -672,7 +653,6 @@ class FightScene {
     this.stage.reactions.particles(ctx, this);
     this.fx.draw(ctx);
     this.fx.drawTexts(ctx, false);
-    for (const f of [this.f1, this.f2]) drawBubble(ctx, f);
     this.stage.drawFront(ctx);
     ctx.restore();
 
@@ -683,7 +663,10 @@ class FightScene {
     drawHUD(ctx, this);
     this.stage.reactions.overlay(ctx, this);
     if (this.cine) this.drawCine(ctx);
-    else this.fx.drawTexts(ctx, true);
+    else {
+      this.fx.drawTexts(ctx, true);
+      drawFightBubbles(ctx, this, view.vista);
+    }
     if (this.paused) drawPause(ctx, this);
   }
   drawCine(ctx) {
@@ -722,10 +705,16 @@ class FightScene {
     drawPortraitHead(ctx, f.ch, hx, H / 2 - 10, 2.6, !left, 'ult', this.time);
     const tx = left ? 820 + slide : W - 820 - slide;
     comicText(ctx, 'ULTIMATE!', tx, H / 2 - 70, 54, '#ffffff', { extrude: OUT });
-    const nameSize = Math.min(64, 1260 / f.ch.ultName.length);
-    comicText(ctx, f.ch.ultName, tx, H / 2 + 10, nameSize, '#f97316', { extrude: OUT });
+    const title = f.raptor ? 'CONSEGNA VELOCIRAPTOR' : f.ch.ultName;
+    ctx.font = '64px ' + FONT;
+    const nameSize = Math.min(64, (64 * 750) / ctx.measureText(title).width);
+    comicText(ctx, title, tx, H / 2 + 10, nameSize, '#f97316', { extrude: OUT });
     comicText(ctx, f.ch.name, tx, 442, 32, '#fff');
-    drawBubble(ctx, { x: left ? 335 : 945, y: 595, hurtH: 0, bubble: { text: f.ch.lines.ult, t: 12 } });
+    drawBubble(ctx, {
+      x: left ? 335 : 945,
+      y: 627,
+      bubble: { text: f.bubble?.text || f.ch.lines.ult, t },
+    });
     ctx.restore();
   }
 }

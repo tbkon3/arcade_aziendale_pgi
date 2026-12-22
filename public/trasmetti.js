@@ -53,6 +53,8 @@ class Trasmissione {
           action: 'open',
           mode: g.mode,
           seed: g.initialSeed,
+          stages: g.stages,
+          stageRule: g.stageRule,
           guard: g.autoBlock,
           a: App.p1,
           b: App.p2,

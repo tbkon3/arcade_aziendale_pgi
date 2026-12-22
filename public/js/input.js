@@ -27,6 +27,11 @@ const Input = (() => {
   const mouse = { x: -1, y: -1, click: false, moved: false };
 
   addEventListener('keydown', (e) => {
+    if (
+      e.target instanceof Element &&
+      e.target.closest('input, select, textarea, [contenteditable="true"]')
+    )
+      return;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Backspace'].includes(e.code))
       e.preventDefault();
     if (!held.has(e.code)) fresh.add(e.code);

@@ -11,7 +11,7 @@ function pickMode(m) {
   App.set(new SelectScene());
 }
 function choose(n) {
-  return n === 13 ? Math.floor(Math.random() * 13) : n;
+  return n === COLLEGHI.length ? Math.floor(Math.random() * COLLEGHI.length) : n;
 }
 function variant(a, b) {
   const c = COLLEGHI[b];
@@ -31,6 +31,7 @@ function variant(a, b) {
     '#0e0c0f',
     '#645b5f',
     '#764939',
+    '#35516b',
   ];
   const col = c.color === '#d0457a' ? '#38cedd' : '#eb4169';
   return {
@@ -139,21 +140,127 @@ function wrap(c, s, x, y, w, n = 17, col = cream) {
   note(c, l, x, y, n, col, 'left');
   c.restore();
 }
-const cards = Array.from({ length: 14 }, (_, i) => [
-  34 + (i % 7) * 112,
-  136 + Math.floor(i / 7) * 153,
-  102,
+const cardCols = Math.ceil(COLLEGHI.length / 2);
+const cardStep = Math.floor(784 / (cardCols + 1));
+const cards = COLLEGHI.map((_, i) => [
+  34 + (i % cardCols) * cardStep,
+  136 + Math.floor(i / cardCols) * 153,
+  cardStep - 10,
   134,
 ]);
-const diffBtns = [0, 1, 2].map((i) => [37 + i * 259, 500, 242, 48]);
+// La carta casuale occupa entrambe le righe, accanto ai ritratti.
+cards.push([34 + cardCols * cardStep, 136, cardStep - 10, 287]);
+const diffBtns = [0, 1, 2].map((i) => [464 + i * 115, 483, 104, 49]);
 const backBox = [36, 614, 198, 54],
   okBox = [447, 608, 350, 60];
+
+// Lo stesso ordine dei luoghi è usato nelle scelte in locale e nella lobby.
+const StageMenu = {
+  choices() {
+    return [-1, -2, ...Fondali.names.keys()];
+  },
+  canPick(rule, side) {
+    return rule === 'alternate' || (rule === 'first' && side === 0);
+  },
+  stage(rule, side, choice, pick) {
+    if (rule === 'random') return -2;
+    if (rule === 'character') return pick;
+    if (rule === 'first' && side !== 0) return null;
+    if (this.canPick(rule, side)) return choice === -1 ? pick : choice;
+    return Number(rule);
+  },
+  name(index) {
+    return index === null ? 'Decide il primo giocatore' : (Fondali.names[index] ?? 'A sorpresa');
+  },
+  description(rule, rumble = false) {
+    const when = rumble ? 'ogni 25 secondi' : 'a ogni round';
+    if (rumble && rule === 'alternate')
+      return 'Ogni 25 secondi tocca allo scenario del giocatore successivo.';
+    if (rule === 'alternate') return 'Le scelte si alternano ' + when + '.';
+    if (rule === 'first') return 'Il primo giocatore decide per tutta la partita.';
+    if (rule === 'random') return 'Sorteggio ' + when + '.';
+    if (rule === 'character') return 'Scenari dei personaggi a turno, ' + when + '.';
+    return 'Scenario fisso per tutta la partita.';
+  },
+  preview(c, index, x, y, w, h) {
+    if (index >= 0 && index < Fondali.names.length) {
+      c.drawImage(Fondali.preview(index), x, y, w, h);
+    } else {
+      rect(c, x, y, w, h, '#343434');
+      label(c, '?', x + w / 2, y + h / 2, h * 0.8, gold);
+    }
+  },
+};
+
+class StageGallery {
+  constructor(value, actor) {
+    this.actor = actor;
+    this.choices = StageMenu.choices();
+    this.cursor = this.choices.indexOf(value);
+    this.columns = 4;
+    this.boxes = this.choices.map((_, i) => [
+      38 + (i % this.columns) * 305,
+      118 + Math.floor(i / this.columns) * 123,
+      288,
+      107,
+    ]);
+  }
+  update(parent) {
+    if (press('back') || (mouse.click && hit(...backBox))) {
+      parent.gallery = null;
+      return;
+    }
+    const was = this.cursor;
+    const shift = +press('right') - press('left') + this.columns * (+press('down') - press('up'));
+    this.cursor = (was + shift + this.choices.length) % this.choices.length;
+    const hovered = this.boxes.findIndex((box) => hit(...box));
+    if ((mouse.moved || mouse.click) && hovered >= 0) this.cursor = hovered;
+    if (press('confirm') || (mouse.click && hovered >= 0)) {
+      App.stages[+parent.second] = this.choices[this.cursor];
+      Snd.sfx('confirm');
+      parent.gallery = null;
+    } else if (was !== this.cursor) Snd.sfx('select');
+  }
+  draw(c) {
+    bg(c);
+    label(c, 'SCEGLI LO SCENARIO', 35, 54, 53, gold, 'left');
+    note(c, StageMenu.description(App.stageRule), 38, 92, 20, cream, 'left');
+    this.boxes.forEach(([x, y, w, h], i) => {
+      const on = i === this.cursor,
+        choice = this.choices[i];
+      const title =
+        choice === -1 ? 'Del personaggio' : choice === -2 ? 'Casuale' : StageMenu.name(choice);
+      rect(c, x, y, w, h, on ? gold : ink, 5, on ? 6 : 3, on ? gold : ink);
+      StageMenu.preview(c, choice === -1 ? this.actor : choice, x + 5, y + 9, 158, 89);
+      const words = title.toUpperCase().split(' ');
+      const lines = words.length > 1 ? [words.shift(), words.join(' ')] : words;
+      lines.forEach((s, j) => {
+        const cy = y + h / 2 + (j - (lines.length - 1) / 2) * 26;
+        label(c, s, x + 226, cy, 22, on ? ink : cream, 'center', 112);
+      });
+    });
+    btn(c, 'INDIETRO', backBox, hit(...backBox), 24);
+    note(
+      c,
+      'Scegli con le frecce e conferma con Invio oppure tocca una miniatura.',
+      298,
+      644,
+      21,
+      cream,
+      'left',
+      928,
+    );
+  }
+}
+const stageBox = [37, 445, 400, 91];
 class SelectScene {
   constructor() {
     this.t = 0;
     this.second = false;
     this.index = App.p1;
     this.changed = 0;
+    App.stages = [-1, -1];
+    this.gallery = null;
     Snd.music('menu');
   }
   get who() {
@@ -184,12 +291,24 @@ class SelectScene {
   }
   update() {
     this.t++;
+    if (this.gallery) return this.gallery.update(this);
+    if (
+      StageMenu.canPick(App.stageRule, +this.second) &&
+      (press('ult') || (mouse.click && hit(...stageBox)))
+    ) {
+      this.gallery = new StageGallery(App.stages[+this.second], this.index);
+      Snd.sfx('select');
+      return;
+    }
     if (press('back') || (mouse.click && hit(...backBox))) return this.back();
 
-    let old = this.index;
-    this.index =
-      (this.index + 14 + (press('up') || press('down') ? 7 : 0) + press('right') - press('left')) % 14;
-    for (let i = 0; i < 14; i++)
+    const old = this.index;
+    if (press('up') || press('down')) {
+      const other = old < cardCols ? old + cardCols : old - cardCols;
+      if (old < COLLEGHI.length && other < COLLEGHI.length) this.index = other;
+    }
+    this.index = (this.index + cards.length + press('right') - press('left')) % cards.length;
+    for (let i = 0; i < cards.length; i++)
       if ((mouse.moved || mouse.click) && hit(...cards[i])) {
         this.index = i;
         if (mouse.click) return this.select();
@@ -210,6 +329,7 @@ class SelectScene {
     if (press('confirm') || (mouse.click && hit(...okBox))) this.select();
   }
   draw(c) {
+    if (this.gallery) return this.gallery.draw(c);
     bg(c);
     label(c, this.second ? 'SCEGLI CHI SFIDARE' : 'SCEGLI IL COLLEGA', 36, 63, 59, gold, 'left', 516);
     slash(c, 550, 36, 266, 52, cream);
@@ -241,48 +361,62 @@ class SelectScene {
         y,
         w,
         h,
-        on ? gold : a ? grad(c, y, h, '#fff', '#b7b7b7') : '#383838',
+        a ? (on ? gold : grad(c, y, h, '#fff', '#b7b7b7')) : '#242424',
         6,
         on ? 6 : 3,
         on ? gold : locked ? cyan : ink,
       );
       c.save();
       c.beginPath();
-      c.rect(x + 1, y + 1, w - 2, 105);
+      c.rect(x + 1, y + 1, w - 2, h - 29);
       c.clip();
-      if (a) avatar(c, a, x + w / 2, y + 60, 39, false, on ? 'attack' : 'normal');
-      else label(c, '?', x + 51, y + 54, 85, gold);
+      if (a) avatar(c, a, x + w / 2, y + 58, 35, false, on ? 'attack' : 'normal');
+      else {
+        for (const dir of [-1, 1]) label(c, '?', x + w / 2, y + 129 + dir * 83, 39, '#ffffff35');
+        label(c, '?', x + w / 2, y + 129, 100, on ? cream : gold);
+      }
       c.restore();
-      rect(c, x + 2, y + 104, w - 4, 28, on ? gold : ink, 2);
-      label(c, a ? a.short : 'CASUALE', x + w / 2, y + 119, 18, on ? ink : cream, 'center', w - 10);
+      rect(c, x + 2, y + h - 30, w - 4, 28, on ? gold : ink, 2);
+      label(c, a ? a.short : 'CASUALE', x + w / 2, y + h - 15, 18, on ? ink : cream, 'center', w - 10);
       if (locked) {
         rect(c, x - 4, y - 8, 43, 26, cyan, 4, 2);
         label(c, 'G1', x + 18, y + 6, 19, ink);
       }
       c.restore();
     });
+    const side = +this.second;
+    const allowed = StageMenu.canPick(App.stageRule, side);
+    const stage =
+      App.stageRule === 'first' && side
+        ? StageMenu.stage('first', 0, App.stages[0], App.p1)
+        : StageMenu.stage(App.stageRule, side, App.stages[side], this.index);
+    rect(c, ...stageBox, ink, 6, 3, allowed && hit(...stageBox) ? cream : allowed ? gold : '#676767');
+    StageMenu.preview(c, stage, 42, 450, 143, 81);
+    label(c, allowed ? 'CAMBIA SCENARIO' : 'SCENARIO IMPOSTATO', 201, 469, 19, gold, 'left', 194);
+    if (allowed) {
+      rect(c, 396, 456, 27, 24, gold, 4);
+      label(c, 'I', 409, 469, 19, ink);
+    }
+    label(c, StageMenu.name(stage), 201, 505, 25, cream, 'left', 222);
     if (App.mode === 'cpu') {
-      note(c, 'DIFFICOLTÀ    /    L per cambiare', 39, 466, 18, cream, 'left');
-      diffBtns.forEach((b, i) => btn(c, AI_LV[i].name, b, i === App.diff, 24));
+      note(c, 'DIFFICOLTÀ    /    L per cambiare', 463, 460, 18, cream, 'left');
+      diffBtns.forEach(([x, y, w, h], i) => {
+        const on = i === App.diff;
+        rect(c, x, y, w, h, on ? gold : cream, 5, 3, hit(x, y, w, h) ? gold : ink);
+        label(c, AI_LV[i].name, x + w / 2, y + h / 2, 22, ink);
+      });
     } else {
-      note(c, 'G1     WASD    +    J   K   L   I   U', 43, 480, 22, gold, 'left');
-      note(
-        c,
-        'G2     Frecce    +    1   2   3   4   5     (anche sul tastierino)',
-        43,
-        522,
-        22,
-        cyan,
-        'left',
-      );
+      note(c, 'G1    WASD    +    J   K   L   I   U', 465, 469, 20, gold, 'left');
+      note(c, 'G2    Frecce    +    1   2   3   4   5', 465, 510, 20, cyan, 'left');
     }
     if (this.second) {
       const chosen = COLLEGHI[App.p1];
       rect(c, 38, 558, 751, 39, ink, 6);
       label(c, 'G1   ' + chosen.short, 53, 578, 22, gold, 'left', 202);
-      note(c, '«' + chosen.lines.pick + '»', 270, 578, 18, cream, 'left', 505);
+      const firstStage = StageMenu.stage(App.stageRule, 0, App.stages[0], App.p1);
+      note(c, 'Scenario G1   /   ' + StageMenu.name(firstStage), 270, 578, 18, cream, 'left', 505);
       avatar(c, chosen, 331, 638, 36, false, 'win');
-    }
+    } else note(c, StageMenu.description(App.stageRule), 39, 572, 19, cream, 'left', 751);
     btn(c, 'INDIETRO', backBox, hit(...backBox), 24);
     btn(c, this.second ? 'INIZIA!   ↵' : 'CONFERMA   ↵', okBox, true);
     rect(c, 840, 26, 411, 667, '#191919', 10, 4, ink);
@@ -314,7 +448,7 @@ class SelectScene {
         c,
         (num ? (i ? '4' : '3') : i ? 'I' : 'L') +
           '   /   ' +
-          (i ? a.ultName : a.specialName.toUpperCase()),
+          (i ? (a.raptorName ?? a.ultName) : a.specialName.toUpperCase()),
         863,
         y,
         23,
@@ -322,8 +456,19 @@ class SelectScene {
         'left',
         363,
       );
-      wrap(c, i ? a.ultDesc : a.specialDesc, 863, y + 25, 367, 15);
+      wrap(c, i ? (a.raptorDesc ?? a.ultDesc) : a.specialDesc, 863, y + 25, 367, 15);
     }
+    if (a.raptorName)
+      note(
+        c,
+        (num ? '↓ + 4' : 'S + I') + '   /   ' + a.ultName + '  ·  Muletto',
+        863,
+        667,
+        17,
+        gold,
+        'left',
+        363,
+      );
   }
 }
 class VsScene {
@@ -340,7 +485,13 @@ class VsScene {
   }
   start() {
     App.set(
-      new FightScene(this.a, this.b, { mode: App.mode, diff: App.diff, autoBlock: App.autoBlock }),
+      new FightScene(this.a, this.b, {
+        mode: App.mode,
+        diff: App.diff,
+        autoBlock: App.autoBlock,
+        stages: App.stages,
+        stageRule: App.stageRule,
+      }),
     );
   }
   draw(c) {
@@ -382,6 +533,21 @@ class VsScene {
       c.restore();
       slash(c, x - 254, 509, 508, 84, ink);
       label(c, a.name, x, 554, 52, gold, 'center', 447);
+      if (App.stageRule && App.stages) {
+        const side = App.stageRule === 'first' ? 0 : i;
+        const stage = StageMenu.stage(App.stageRule, side, App.stages[side], side ? App.p2 : App.p1);
+        slash(c, x - 178, 593, 356, 39, cream);
+        label(
+          c,
+          'ROUND ' + (i + 1) + '   /   ' + StageMenu.name(stage).toUpperCase(),
+          x,
+          613,
+          22,
+          ink,
+          'center',
+          311,
+        );
+      }
       c.save();
       c.translate(0, -110);
       drawBubble(c, { x, y: 228, hurtH: 0, bubble: { text: a.lines.pick, t: reduced ? 12 : this.t } });

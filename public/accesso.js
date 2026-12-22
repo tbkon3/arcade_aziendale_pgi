@@ -19,7 +19,7 @@ form.onsubmit = async (e) => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(form));
   data.code = data.code.trim().toUpperCase();
-  data.avatar = Math.floor(Math.random() * 13);
+  data.avatar = Math.floor(Math.random() * 14);
   const submit = document.querySelector('#enter');
   submit.disabled = true;
   try {

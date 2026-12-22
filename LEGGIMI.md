@@ -29,15 +29,25 @@ Scegli un personaggio per ascoltare la sua battuta d’ingresso. In rete puoi ve
 
 Durante l’attesa prova a tenere in aria la tazza. Fai clic o tocca il riquadro del caffè per lanciarla, poi toccalo di nuovo quando la tazza scende e compare **Ora!**. Ogni rimbalzo fa salire il contatore. Il record è locale e dura finché resti nella pagina. Il mini-gioco si interrompe da solo all’inizio della partita e non modifica il risultato o il timer.
 
-Nei duelli i colleghi giudicano i colpi dalle scrivanie. Ogni personaggio ha un effetto personale, dai vinili alle palline da tennis. Nella rissa gli effetti speciali dei KO personali sono visibili solo a chi li ottiene. Dalla home apri **Effetti** per modificare l’intensità della vibrazione e ridurre animazioni, zoom e lampi a schermo intero. Le preferenze si salvano su quel browser.
+Nei duelli i colleghi reagiscono ai colpi sullo sfondo. Ogni personaggio ha un effetto personale, dai vinili alle palline da tennis. Nella rissa gli effetti speciali dei KO personali sono visibili solo a chi li ottiene. Dalla home apri **Effetti** per modificare l’intensità della vibrazione e ridurre animazioni, zoom e lampi a schermo intero. Le preferenze si salvano su quel browser.
+
+### Arene e mosse
+
+In **Admin** scegli la regola per PC, tastiera condivisa, duello in rete, rissa e tornei. Ogni torneo può ereditare la regola oppure adottarne una propria. Le stanze già create conservano la regola iniziale.
+
+- In alternanza, scegli l’arena insieme al personaggio. Si gioca la prima scelta nei round dispari e la seconda nei pari. In rissa lo sfondo cambia ogni 25 secondi seguendo i giocatori umani.
+- In alternativa puoi usare solo la prima scelta, le arene personali, un’arena fissa o un sorteggio che esaurisce tutte le 14 ambientazioni prima di ripetersi.
+- Con **Salsa Dolce**, usa I per il velociraptor e S + I per il muletto. Per il secondo giocatore usa 4 oppure ↓ + 4. In palestra il muletto è sul tasto O.
+- Con **MY8**, completa tre incontri come giocatore in rete o come giocatore 1 in allenamento. Cambia tra cuffie e cappello in Profilo. Gli allenamenti sono comunicati dal browser e servono solo per il costume. Puoi provare subito entrambi gli aspetti in palestra.
+- In rissa entrano fino a 13 lottatori scelti fra 14. Le super sono visibili anche in diretta agli spettatori.
 
 ### Voci
 
 In **Palestra** scegli un personaggio e premi **Ascolta la voce**. Ogni pressione passa alla battuta successiva fra ingresso, provocazione, mossa finale e vittoria. **M** attiva e disattiva l'audio. Se guardi una diretta, premi **Attiva audio** per iniziare ad ascoltare.
 
-I 13 personaggi usano profili vocali sintetici, con voci femminili per Regina delle Call, Muti-Kick, Papa-Faldone e Baldolomiti. Nella rissa senti il tuo ingresso, la tua super e la battuta finale del vincitore. La musica si abbassa durante il parlato.
+I 14 personaggi usano profili vocali sintetici, con voci femminili per Regina delle Call, Muti-Kick, Papa-Faldone e Baldolomiti. Nella rissa senti il tuo ingresso, la tua super e la battuta finale del vincitore. La musica si abbassa durante il parlato.
 
-Le 76 clip italiane sono incluse nel gioco in `js/doppiaggio.js`. Sono state prodotte sul PC con [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) a partire da profili sintetici, con adattamenti di timbro, ritmo e pronuncia. Le clip non riproducono le voci reali dei colleghi. In partita non servono servizi esterni o modelli da installare. Se una clip non è riproducibile, il gioco prova le voci italiane locali disponibili sul dispositivo.
+Le 81 clip italiane sono incluse nel gioco in `js/doppiaggio.js`. Sono state prodotte sul PC con [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) a partire da profili sintetici, con adattamenti di timbro, ritmo e pronuncia. Le clip non riproducono le voci reali dei colleghi. In partita non servono servizi esterni o modelli da installare. Se una clip non è riproducibile, il gioco prova le voci italiane locali disponibili sul dispositivo.
 
 ### Comandi
 
@@ -103,7 +113,7 @@ La cartella **dati** contiene il database SQLite, i profili, i codici di invito,
 Per eseguire le verifiche dalla cartella del minisito usa un terminale con Node.js.
 
 ```powershell
-node --test test/http.test.cjs test/stanze.test.cjs test/tornei.test.cjs test/voci.test.cjs
+node --test
 ```
 
 Le prove creano archivi temporanei separati. Non usare dati o password aziendali reali nei test.

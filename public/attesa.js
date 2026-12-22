@@ -31,6 +31,66 @@ const Attesa = (() => {
         <img src="/tazza.svg" alt="" draggable="false"><span id="coffeeHint"></span><b id="coffeeScore"></b>
       </button></section>`;
   }
+  // La scelta del fondale resta locale finché non viene scelto il lottatore.
+  let choice = -1;
+  let previewStage;
+  const firstPlayer = (m) => (m.official ? m.people.find((p) => p.uid === m.official.a) : m.people[0]);
+  function stageHtml(m, me) {
+    const allowed = StageMenu.canPick(m.stageRule, me === firstPlayer(m) ? 0 : 1);
+    if (me.pick !== null && me.stage != null) choice = me.stage;
+    const options = StageMenu.choices()
+      .map((i) => {
+        const title = i === -1 ? 'Del personaggio' : i === -2 ? 'Casuale' : StageMenu.name(i);
+        return `<option value="${i}" ${choice === i ? 'selected' : ''}>${esc(title)}</option>`;
+      })
+      .join('');
+    const note =
+      allowed && me.pick === null
+        ? 'Scegli lo scenario prima di toccare un ritratto.'
+        : allowed && me.ready
+          ? 'Annulla la conferma per cambiarlo.'
+          : '';
+    return `<section class="stagePicker">
+      <canvas width="288" height="162" aria-hidden="true" id="stageThumb"></canvas>
+      <div><h3 id="stageTitle"></h3><p class="fine">${StageMenu.description(m.stageRule, m.kind === 'rumble')} ${note}</p></div>
+      ${allowed ? `<label>Scenario<select id="stageChoice" ${me.ready ? 'disabled' : ''}>${options}</select></label>` : ''}
+    </section>`;
+  }
+  function mountStage(m, me, update) {
+    const select = document.getElementById('stageChoice');
+    let lastStage;
+    previewStage = (index) => {
+      const first = firstPlayer(m);
+      const current =
+        m.stageRule === 'first' && me !== first
+          ? StageMenu.stage(m.stageRule, 0, first?.stage ?? -1, first?.pick ?? null)
+          : StageMenu.stage(m.stageRule, m.people.indexOf(me), choice, index);
+      if (current === lastStage) return;
+      lastStage = current;
+      const thumb = document.getElementById('stageThumb');
+      StageMenu.preview(thumb.getContext('2d'), current ?? -1, 0, 0, thumb.width, thumb.height);
+      document.getElementById('stageTitle').textContent = StageMenu.name(current);
+    };
+    if (select)
+      select.onchange = async () => {
+        const before = choice;
+        choice = +select.value;
+        previewStage(me.pick ?? hover ?? last);
+        if (me.pick === null) return;
+        select.disabled = true;
+        try {
+          await update(choice);
+        } catch (e) {
+          if (!select.isConnected) return;
+          select.disabled = false;
+          choice = before;
+          select.value = String(choice);
+          previewStage(me.pick);
+          toast(e.message);
+        }
+      };
+    previewStage(me.pick ?? last);
+  }
   function tap() {
     Snd.init();
     if (velocity > 0) return;
@@ -59,6 +119,7 @@ const Attesa = (() => {
     const idle = Math.floor(now / 4200);
     const index = hover ?? chosen ?? (reduced ? 0 : idle % COLLEGHI.length);
     const ch = COLLEGHI[index];
+    if (previewStage) previewStage(chosen ?? index);
     if (last !== index) {
       last = index;
       start = now;
@@ -111,6 +172,7 @@ const Attesa = (() => {
     }
   }
   function mount(pick) {
+    previewStage = null;
     if (pending !== null && pick === pending) {
       Entrate.speak(COLLEGHI[pick]);
       voiceTime = performance.now();
@@ -134,6 +196,8 @@ const Attesa = (() => {
     render(performance.now());
   }
   function startMatch(duel) {
+    choice = -1;
+    previewStage = null;
     if (!duel || performance.now() - voiceTime > 2600) Snd.stopLine();
     chosen = pending = hover = last = null;
     score = velocity = y = spin = 0;
@@ -147,6 +211,9 @@ const Attesa = (() => {
   }
   return {
     html,
+    stageHtml,
+    mountStage,
+    stage: () => choice,
     mount,
     render,
     startMatch,

@@ -2,6 +2,8 @@
 
 Picchiaduro per i tornei aziendali. Puoi sfidare il PC, giocare sulla stessa tastiera o in rete, entrare in una rissa con 13 lottatori e seguire gli incontri come spettatore. I tornei supportano sia l’eliminazione diretta sia i gironi con qualificazione.
 
+I 14 personaggi hanno arene personali. L’amministratore può impostare l’alternanza degli scenari per modalità e per torneo. Prova le super e i costumi di MY8 nella palestra delle mosse.
+
 ## Avvio rapido
 
 Serve Node.js 22.20 o successivo. Il gioco usa SQLite integrato in Node e si avvia senza installare dipendenze.
@@ -23,5 +25,5 @@ Il server gestisce anche l’accesso ai file di gioco. Pubblicare direttamente l
 ## Test
 
 ```sh
-node --test test/http.test.cjs test/stanze.test.cjs test/tornei.test.cjs test/voci.test.cjs
+node --test
 ```

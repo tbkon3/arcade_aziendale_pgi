@@ -407,31 +407,32 @@ const CARICATURA = (() => {
         : rec
           ? 'M-107 -62 Q-80 -51 -84 -17 L-87 3 L-107 4Z M105 -55 Q94 -38 95 -14 L104 -5Z'
           : 'M-110 -160 H116 V-5 L91 -16 Q86 -32 81 -49 Q51 -46 13 -54 Q-15 -61 -52 -49 Q-62 -40 -65 -13 L-75 4 L-86 -6 L-109 -8Z';
-    clip(skull, () => {
-      c.save();
-      c.scale(1, H.top);
-      if (!rec && !buzz) {
-        at(0, 6, 1, 1, () => path(cap, '#72233144'));
-      }
-      c.globalAlpha = rec ? 0.44 : buzz ? 0.48 : fade ? 0.66 : 1;
-      const z = rec
-        ? path(cap, grad(-90, -60, -90, -10, '#634f4000', '#634f4088', '#493632'))
-        : path(cap, silk(-135, -16), dark, 2.4);
-      if (buzz || fade || rec)
-        clip(z, () => {
-          for (let j = 0; j < 175; j++) {
-            const x = ((j * 31.814) % 195) - 100,
-              y = -99 + ((j * 13.657) % 99);
-            arc(`M${x} ${y} l1 -2`, '#180f2588', 1.45);
-          }
-        });
-      if (!buzz && !rec) {
-        for (let j = 0; j < 5; j++)
-          at(-j * 4, -j * 4, 1, 1, () => arc('M-65 -37 Q-70 -66 -28 -70', '#ffdaa523', 2));
-        arc('M-96 -5 Q-100 -64 -62 -75', '#fff3ca55', 3);
-      }
-      c.restore();
-    });
+    if (style !== 'my8')
+      clip(skull, () => {
+        c.save();
+        c.scale(1, H.top);
+        if (!rec && !buzz) {
+          at(0, 6, 1, 1, () => path(cap, '#72233144'));
+        }
+        c.globalAlpha = rec ? 0.44 : buzz ? 0.48 : fade ? 0.66 : 1;
+        const z = rec
+          ? path(cap, grad(-90, -60, -90, -10, '#634f4000', '#634f4088', '#493632'))
+          : path(cap, silk(-135, -16), dark, 2.4);
+        if (buzz || fade || rec)
+          clip(z, () => {
+            for (let j = 0; j < 175; j++) {
+              const x = ((j * 31.814) % 195) - 100,
+                y = -99 + ((j * 13.657) % 99);
+              arc(`M${x} ${y} l1 -2`, '#180f2588', 1.45);
+            }
+          });
+        if (!buzz && !rec) {
+          for (let j = 0; j < 5; j++)
+            at(-j * 4, -j * 4, 1, 1, () => arc('M-65 -37 Q-70 -66 -28 -70', '#ffdaa523', 2));
+          arc('M-96 -5 Q-100 -64 -62 -75', '#fff3ca55', 3);
+        }
+        c.restore();
+      });
     const lock = (p, q, hi = glint, l = 4.2) => {
       path(p, silk(), ink, l);
       if (q) {
@@ -644,6 +645,7 @@ const CARICATURA = (() => {
 })();
 function drawCollegaHead(ctx, L, ex, o, T, P, H) {
   CARICATURA(ctx, L, ex, o, P, H);
+  if (P.hairT === 'my8') Regia.casco(ctx, L);
 }
 
 function torsoPath(ctx, L, P) {
@@ -977,6 +979,7 @@ function drawOutfit(ctx, L, o, T, P) {
     }
     ctx.stroke();
   }
+  if (of === 'crew') Regia.maglia(ctx, L);
   if (P.phones) {
     ctx.lineCap = 'round';
     ctx.strokeStyle = OUT;
@@ -1330,26 +1333,25 @@ const PROPS = {
     pen(ctx, 'M9 -24 L16 -25', '#8594a4', 2);
     ctx.restore();
   },
-  mug(ctx, arm, o, T) {
-    rr(ctx, arm.x2 - 11, arm.y2 - 30, 22, 26, 4);
-    fs(ctx, T('#ffffff'), 3);
-    ctx.beginPath();
-    ctx.arc(arm.x2 + 13, arm.y2 - 18, 7, -1.3, 1.3);
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = OUT;
-    ctx.stroke();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = T('#ffffff');
-    ctx.stroke();
-    ctx.fillStyle = T('#5a2a9a');
-    ctx.fillRect(arm.x2 - 9, arm.y2 - 22, 18, 6);
-    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    const w = Math.sin((o.time || 0) * 0.1) * 3;
-    ctx.moveTo(arm.x2 - 3, arm.y2 - 34);
-    ctx.quadraticCurveTo(arm.x2 + 4 + w, arm.y2 - 42, arm.x2 - 2, arm.y2 - 52);
-    ctx.stroke();
+  bottle(ctx, arm, o, T) {
+    ctx.save();
+    ctx.translate(arm.x2, arm.y2);
+    ctx.rotate(0.13);
+    ctx.scale(1.13, 1.13);
+    pen(ctx, 'M2 -44 Q16 -57 14 -35 Q13 -29 6 -32', OUT, 4);
+    tile(
+      ctx,
+      'M-7 -37 H7 V-32 Q14 -28 14 -19 V11 Q14 16 8 16 H-8 Q-14 16 -14 11 V-19 Q-14 -28 -7 -32Z',
+      lacquer(ctx, -14, 0, 14, 0, '#321454', '#a97cd7', '#7641b4', '#361854'),
+      OUT,
+      2.8,
+    );
+    rr(ctx, -9, -46, 18, 11, 3);
+    fs(ctx, T('#24232a'), 2.3);
+    pen(ctx, 'M-7 -36 H7 M-8 12 H8', '#c7d2df', 2.6);
+    pen(ctx, 'M-9 -12 V-22 L-5 -29', '#ffffff90', 2.2);
+    tile(ctx, 'M1 -26 L-5 -17 H-1 L-3 -10 L6 -21 H2 L5 -26Z', '#fff');
+    ctx.restore();
   },
   shaker(ctx, arm, o, T) {
     rr(ctx, arm.x2 - 10, arm.y2 - 34, 20, 32, 5);
@@ -1555,8 +1557,7 @@ const COLLEGHI = [
     specialName: 'Call Improvvisata',
     specialDesc: "Un invito obbligatorio trascina l'avversario in riunione",
     ultName: 'LA CALL PER ORGANIZZARE LA CALL',
-    ultDesc:
-      'L\'avversario resta bloccato in call: orologio che gira, fumetti di chiacchiere che colpiscono, "+30 MIN"',
+    ultDesc: 'Un buco nero inghiotte il calendario. «Solo cinque minuti» diventa mezz’ora.',
     look: look({
       thigh: 27,
       shin: 27,
@@ -1589,7 +1590,7 @@ const COLLEGHI = [
       mouthW: 1.15,
       outfit: 'leather',
       torso: { sh: 1.0, mid: 0.82, bot: 0.95 },
-      prop2: 'mug',
+      prop: 'bottle',
     },
   }),
   collega({
@@ -1651,15 +1652,15 @@ const COLLEGHI = [
     short: 'MUTI-KICK',
     who: 'Mutinelli',
     role: 'Key account',
-    nick: 'Scova clienti a colpi di calcio rotante',
+    nick: 'La regina del passo rotante',
     color: '#2b63d6',
     color2: '#d72631',
-    bio: 'Kickboxer di giorno, cacciatrice di clienti sempre. Se non firmi il contratto, firmi il pavimento.',
+    bio: 'Conta fino a otto. Al nove scopri che il tutorial di ballo era anche un corso di kickboxing.',
     stats: { forza: 4, velocita: 4, gittata: 2 },
     specialName: 'Calcio Rotante',
     specialDesc: 'Scatto in avanti con calcio girato (il calcio più forte del gioco)',
-    ultName: 'NUOVO CLIENTE ACQUISITO',
-    ultDesc: 'Raffica di calci e pugni, finale con contratto firmato e timbro "CHIUSO!"',
+    ultName: 'BALLA SE CI RIESCI!',
+    ultDesc: 'Pedana accesa, nove colpi a tempo. Chi perde il ritmo finisce in platea.',
     look: look({
       thigh: 29,
       shin: 29,
@@ -1711,7 +1712,7 @@ const COLLEGHI = [
     specialName: 'Granata Accecante',
     specialDesc: 'Lancio a parabola: lampo bianco che stordisce',
     ultName: 'TELECRONACA',
-    ultDesc: 'Combo di pugnoni mentre in sovrimpressione urla "CHE GIOCATA!"',
+    ultDesc: 'Si collega alla diretta e commenta la propria combo in giacca e cuffie.',
     look: look({
       thigh: 28,
       shin: 27,
@@ -1758,8 +1759,8 @@ const COLLEGHI = [
     name: 'RAZZARI IL RAZZO',
     short: 'IL RAZZO',
     who: 'Razzari',
-    role: 'PM e problem solver',
-    nick: 'Ripara tutto prima che si apra il ticket',
+    role: 'Project Manager',
+    nick: 'Risolve il casino prima che succeda',
     color: '#e0702a',
     color2: '#f3f1ea',
     bio: 'Un problema? "Zero sbatti, ci penso io." Una svapata e il ticket è chiuso.',
@@ -1803,17 +1804,19 @@ const COLLEGHI = [
   }),
   collega({
     id: 'salsa',
-    name: 'SALSA PICCANTE',
-    short: 'SALSA',
+    name: 'SALSA DOLCE',
+    short: 'SALSA DOLCE',
     who: 'Salsa',
     role: 'Magazzino',
-    nick: 'Il re del magazzino: tutto passa da lui',
+    nick: 'Il tiramisù viaggia in prima classe',
     color: '#8a5a2a',
     color2: '#16161c',
-    bio: "Cappellino d'ordinanza, felpa e una mira infallibile con i pacchi. Lento ma inarrestabile.",
+    bio: 'Gianni consegna tutto in giornata. Per i dolci usa il corriere del Giurassico.',
     stats: { forza: 5, velocita: 1, gittata: 3 },
     specialName: 'Pacco Celere',
     specialDesc: 'Pacco lanciato a parabola, pesante e difficile da parare',
+    raptorName: 'CONSEGNA VELOCIRAPTOR',
+    raptorDesc: 'Gianni cavalca un velociraptor con il pacco dei dolci. Attento alla coda!',
     ultName: 'CONSEGNA ESPRESSA',
     ultDesc: 'Attraversa lo schermo col muletto carico di pacchi',
     look: look({
@@ -1869,7 +1872,7 @@ const COLLEGHI = [
     specialName: 'Faldone Volante',
     specialDesc: 'Faldone che vola girando e torna indietro',
     ultName: 'SCADENZA F24',
-    ultDesc: 'Pioggia di faldoni e timbro gigante "PAGATO!" sull\'avversario',
+    ultDesc: 'Valanga di moduli F24 e timbro gigante "PAGATO!" sull\'avversario',
     look: look({
       thigh: 29,
       shin: 29,
@@ -1922,7 +1925,7 @@ const COLLEGHI = [
     specialName: 'Logo Vettoriale',
     specialDesc: 'Lancia il logo di un cliente che gira come una stella ninja',
     ultName: 'VALANGA DI STAND',
-    ultDesc: "Pianta la bandiera in vetta: una valanga di pannelli da stand travolge l'avversario",
+    ultDesc: "La fiera sale in quota. Una frana di stand travolge l'avversario",
     look: look({
       thigh: 39,
       shin: 39,
@@ -1978,7 +1981,7 @@ const COLLEGHI = [
     specialName: 'Microfono a Frusta',
     specialDesc: 'Fa roteare il microfono col cavo: colpisce a media distanza',
     ultName: 'LARSEN',
-    ultDesc: 'Un muro di casse e un fischio assordante: onda sonora che attraversa lo schermo',
+    ultDesc: 'Alza il volume e l’ufficio prende il volo. Anche le basse frequenze hanno le ali.',
     look: look({
       thigh: 31,
       shin: 31,
@@ -2033,8 +2036,7 @@ const COLLEGHI = [
     specialName: 'Fattura Elettronica',
     specialDesc: 'Ventaglio di 3 fatture lanciate insieme',
     ultName: 'CHIUSURA DI BILANCIO',
-    ultDesc:
-      "Lo scontrino della calcolatrice avvolge l'avversario, poi il totale gigante gli cade addosso",
+    ultDesc: 'Un tornado di ricevute. Alla fine i conti tornano. Dall’alto.',
     look: look({
       headR: 40,
       torsoW: 54,
@@ -2082,7 +2084,7 @@ const COLLEGHI = [
     specialName: 'Vinile Boomerang',
     specialDesc: 'Lancia un disco che torna indietro (o un PC, a sorpresa)',
     ultName: 'DROP DEL BASSO',
-    ultDesc: 'Appare la consolle: luci da discoteca e onde di basso a tempo',
+    ultDesc: 'Due piatti, un mixer e il basso che fa saltare tutto il reparto IT.',
     look: look({
       thigh: 28,
       shin: 28,
@@ -2119,9 +2121,74 @@ const COLLEGHI = [
       prop: 'vinyl',
     },
   }),
+  collega({
+    id: 'miotto',
+    name: 'MY8 IL REGISTA',
+    short: 'MY8',
+    who: 'Daniele Miotto',
+    role: 'Head of IT e regista',
+    nick: 'Ti stende una volta. Te la fa rivedere da tre angolazioni.',
+    color: '#ff7514',
+    color2: '#191c25',
+    bio: 'Dalla regia alla fan cam. Se fai una figuraccia lui ha già pronto il replay.',
+    stats: { forza: 4, velocita: 3, gittata: 4 },
+    specialName: 'Zoom 8x',
+    specialDesc: 'La telecamera parte in cerca di un primo piano. Troppo primo.',
+    ultName: 'FAN CAM',
+    ultDesc: 'Tre inquadrature dello stesso cazzotto. La quarta è per il pubblico.',
+    look: look({
+      thigh: 30,
+      shin: 30,
+      torsoH: 63,
+      torsoW: 69,
+      upper: 29,
+      fore: 27,
+      limbW: 21,
+      legW: 22,
+      fist: 14,
+      headR: 39,
+      neckW: 31,
+      neck: 4,
+      skin: '#e0a274',
+      body: '#252631',
+      arm: '#e0a274',
+      glove: '#e0a274',
+      leg: '#343544',
+      boot: '#ff7921',
+    }),
+    H: { w: 1.04, top: 1.02, jaw: 1.1, jw: 1.1, sq: 3.1, sqTop: 2.1, fwd: 0.12 },
+    P: {
+      hairT: 'my8',
+      hair: '#392118',
+      shine: true,
+      beard: 'full',
+      beardCol: '#322019',
+      iris: '#523320',
+      es: 0.93,
+      lid: 0.24,
+      brow: { w: 1.24, col: '#281714', tilt: 0.15, raise: [0.06, 0.22] },
+      noseT: 'potato',
+      nose: 1.18,
+      mouth: 'smirk',
+      smileLines: true,
+      ear: 1.08,
+      outfit: 'crew',
+      torso: { sh: 1.11, mid: 0.91, bot: 0.82 },
+      biceps: 1.26,
+      watch: 'big',
+    },
+  }),
 ];
 // ---------- nomi delle mosse base e battute ----------
 const BATTUTE = {
+  miotto: {
+    pick: 'Pronti sulla due. Vai con le botte!',
+    p: 'Stacco secco',
+    k: 'Calcio in diretta',
+    taunt: 'Scusa, la rifai? Non registravo.',
+    ult: 'Mandami il replay!',
+    win: 'Buona la prima. E anche la seconda!',
+  },
   schmid: {
     pick: 'Ti metto in copia. E al tappeto!',
     p: 'Dritto di racchetta',
@@ -2158,9 +2225,9 @@ const BATTUTE = {
     pick: 'Il primo calcio è in omaggio!',
     p: 'Jab da ring',
     k: 'Low kick',
-    taunt: 'Firmiamo, o ti firmo io?',
-    ult: 'Nuovo cliente acquisito!',
-    win: 'Contratto chiuso!',
+    taunt: 'Ti faccio vedere i passi?',
+    ult: 'Balla se ci riesci!',
+    win: 'E questo era il riscaldamento!',
   },
   cianciosi: {
     pick: 'Entra in campo... il sottoscritto!',
@@ -2183,14 +2250,14 @@ const BATTUTE = {
     p: 'Pugno da magazzino',
     k: 'Calcio al bancale',
     taunt: 'Il pacco è partito.',
-    ult: 'Consegna espressa!',
+    ult: 'Largo! Consegna al volo!',
     win: 'Consegnato. Firma qui.',
   },
   papa: {
     pick: 'Firma qui. Prima di cadere!',
     p: 'Schiaffo elegante',
     k: 'Calcio col tacco',
-    taunt: 'Attento alla camicia!',
+    taunt: 'Hai conservato lo scontrino?',
     ult: 'Scadenza F24!',
     win: 'Pratica archiviata.',
   },

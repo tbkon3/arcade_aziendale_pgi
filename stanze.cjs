@@ -9,12 +9,20 @@ const rooms = new Map(),
 const Live = require('./dirette.cjs');
 const { send, broadcast: all } = Live;
 const active = (key) => rooms.get(key)?.status === 'play';
+function resolveRule(kind, official) {
+  const rules = S.stageRules();
+  if (!official) return rules[kind];
+  const rule = S.tournaments.get(official.tid)?.stageRule;
+  return rule && rule !== 'inherit' ? rule : rules.tournament;
+}
 function make(key, kind, waves, official) {
   const r = {
     id: key,
     kind,
     waves,
     official,
+    // Congela la regola all'apertura della stanza, anche per chi si riconnette.
+    stageRule: resolveRule(kind, official),
     status: 'lobby',
     members: [],
     viewers: new Set(),
@@ -57,7 +65,7 @@ function countdown(r, now) {
   if (seconds === 0) {
     // Conserva tutte le scelte, anche quelle non confermate.
     const free = shuffle(
-      Array.from({ length: 13 }, (_, i) => i).filter((i) => !r.members.some((p) => p.pick === i)),
+      Array.from({ length: 14 }, (_, i) => i).filter((i) => !r.members.some((p) => p.pick === i)),
     );
     for (const p of r.members) if (p.pick === null) p.pick = free.pop();
     start(r);
@@ -72,6 +80,7 @@ function lobby(r) {
   r.seconds = remaining(r, performance.now());
   all(r, {
     type: 'lobby',
+    stageRule: r.stageRule,
     seconds: r.seconds,
     duration: r.duration,
     kind: r.kind,
@@ -81,6 +90,7 @@ function lobby(r) {
       uid: p.uid,
       name: p.name,
       pick: p.pick,
+      stage: p.stage ?? -1,
       ready: !!p.ready,
       online: !!p.res,
     })),
@@ -171,9 +181,16 @@ function start(r) {
   check(arena || r.members.length === 2, 'Attendi l’avversario.');
   r.start = {
     type: 'begin',
+    stageRule: r.stageRule,
+    stages: r.members.map((p) => p.stage ?? -1),
     kind: r.kind,
     seed,
-    players: r.members.map((p) => ({ uid: p.uid, name: p.name, pick: p.pick })),
+    players: r.members.map((p) => ({
+      uid: p.uid,
+      name: p.name,
+      pick: p.pick,
+      ...(p.pick === 13 && S.my8(p.uid).live ? { live: true } : {}),
+    })),
     official: r.official,
     waves: r.waves,
   };
@@ -212,6 +229,7 @@ function end(r, score, reason = 'played') {
         );
       }),
     );
+  if (reason === 'played') for (const p of r.members) if (p.pick === 13) S.progress(p.uid);
   const result = {
     type: 'end',
     awards,
@@ -235,6 +253,7 @@ function end(r, score, reason = 'played') {
   r.members = r.members.filter((p) => p.res);
   for (const p of r.members) {
     p.pick = null;
+    p.stage = -1;
     p.ready = false;
     p.mask = 0;
   }
@@ -265,11 +284,13 @@ function command(key, u, b) {
     return;
   }
   if (b.action === 'pick') {
-    check(r.status === 'lobby' && integer(b.pick, 0, 12), 'Scelta non valida.');
+    check(r.status === 'lobby' && integer(b.pick, 0, 13), 'Scelta non valida.');
     check(
       r.kind !== 'rumble' || !r.members.some((q) => q !== p && q.pick === b.pick),
       'Personaggio già scelto.',
     );
+    check(b.stage === undefined || integer(b.stage, -2, 13), 'Scenario non valido.');
+    p.stage = b.stage ?? -1;
     p.pick = b.pick;
     if (r.kind === 'rumble') {
       p.ready = false;

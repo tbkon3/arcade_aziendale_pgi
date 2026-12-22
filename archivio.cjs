@@ -74,6 +74,22 @@ function record(match, uid, title, result, won) {
     Date.now(),
   );
 }
+const stageModes = ['cpu', 'local', 'duel', 'rumble', 'tournament'];
+function stageRules() {
+  const values = JSON.parse(get('stageRules') || '{}');
+  return Object.fromEntries(stageModes.map((k) => [k, values[k] ?? 'alternate']));
+}
+function validRule(value) {
+  check(
+    ['alternate', 'first', 'character', 'random'].includes(value) ||
+      (typeof value === 'string' && /^(?:[0-9]|1[0-3])$/.test(value)),
+    'Ambientazione non valida.',
+  );
+  return value;
+}
+function tournamentRule(value) {
+  return value === undefined || value === 'inherit' ? 'inherit' : validRule(value);
+}
 const waitSeconds = () => Number(get('rumbleWait') ?? 15);
 function person(id) {
   return query('SELECT id,name,avatar FROM users WHERE id=?').get(id);
@@ -106,11 +122,27 @@ function official(id, score, reason, admin = 0) {
 function admin(u) {
   check(u.admin, 'Operazione riservata agli amministratori.', 403);
 }
+// Ricompensa cosmetica. I punti di allenamento non entrano in risultati o tornei.
+function my8(uid) {
+  const count = Number(get('my8.' + uid) || 0);
+  return { count, live: count >= 3 && get('my8.base.' + uid) !== '1' };
+}
+function progress(uid) {
+  const { count } = my8(uid);
+  if (count < 3) put('my8.' + uid, String(count + 1));
+  return my8(uid);
+}
 function action(u, b) {
   const uid = u.id;
+  if (b.action === 'trainingMy8') return progress(uid);
+  if (b.action === 'costume') {
+    check(my8(uid).count === 3 && typeof b.live === 'boolean', 'Completa tre incontri con MY8.');
+    put('my8.base.' + uid, b.live ? '0' : '1');
+    return my8(uid);
+  }
   if (b.action === 'profile') {
     const name = nickname(b.name);
-    check(integer(b.avatar, 0, 12), 'Avatar non disponibile.');
+    check(integer(b.avatar, 0, 13), 'Avatar non disponibile.');
     check(
       !query('SELECT 1 FROM users WHERE name=? AND id<>?').get(name, uid),
       'Soprannome già presente.',
@@ -119,6 +151,24 @@ function action(u, b) {
     return {};
   }
   if (!['enroll', 'withdraw'].includes(b.action)) admin(u);
+  if (b.action === 'stageRules') {
+    const rules = b.stageRules;
+    check(
+      rules &&
+        typeof rules === 'object' &&
+        !Array.isArray(rules) &&
+        Object.keys(rules).length > 0 &&
+        Object.keys(rules).every((k) => stageModes.includes(k)),
+      'Modalità non valida.',
+    );
+    const merged = stageRules();
+    for (const mode of Object.keys(rules)) merged[mode] = validRule(rules[mode]);
+    transaction(() => {
+      put('stageRules', JSON.stringify(merged));
+      audit(uid, b.action, JSON.stringify(merged));
+    });
+    return { stageRules: merged };
+  }
   if (b.action === 'rumbleWait') {
     check(integer(b.seconds, 1, 120), 'Scegli un numero intero da 1 a 120 secondi.');
     transaction(() => {
@@ -134,6 +184,7 @@ function action(u, b) {
   }
   if (b.action === 'create') {
     const t = T.create(b);
+    t.stageRule = tournamentRule(b.stageRule);
     save(t, () => audit(uid, 'create', t.id));
     return { tid: t.id };
   }
@@ -151,7 +202,14 @@ function action(u, b) {
       check(t.phase === 'open', 'Le iscrizioni sono già chiuse.');
       const { name, kind, size, pass, limit } = T.create(b);
       check(limit >= t.players.length, 'La capienza è inferiore al numero degli iscritti.');
-      Object.assign(t, { name, kind, size, pass, limit });
+      Object.assign(t, {
+        name,
+        kind,
+        size,
+        pass,
+        limit,
+        stageRule: tournamentRule(b.stageRule ?? t.stageRule),
+      });
       break;
     }
     case 'begin':
@@ -192,6 +250,8 @@ function summary(u, active, id) {
     });
   return {
     me: u,
+    my8: my8(u.id),
+    stageRules: stageRules(),
     rumbleWait: waitSeconds(),
     users,
     events,
@@ -209,6 +269,10 @@ function turn(uid) {
   return null;
 }
 module.exports = {
+  my8,
+  progress,
+  stageRules,
+  validRule,
   waitSeconds,
   person,
   turn,

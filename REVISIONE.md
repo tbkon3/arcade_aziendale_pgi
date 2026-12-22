@@ -1,5 +1,12 @@
 # Revisione del minisito
 
+## Regia, scenari e costumi
+
+- I duelli condividono la simulazione tra browser e server. I test confrontano i danni delle 15 super invertendo i lati. Il riquadro di MY8 rilegge soltanto fotogrammi del gioco. Non usa fotocamere o registrazioni esterne.
+- Ogni stanza conserva le scelte e la regola iniziale. Il seed dello scenario è separato dagli eventi di combattimento. Le prove controllano l’ordine dei giocatori, le rivincite, gli spettatori e il riavvio del database.
+- L’impostazione di MY8 è personale. Gli allenamenti sono dichiarati dal client e possono sbloccare solo il costume. I risultati ufficiali rimangono a carico del server.
+- Le arene e i personaggi sono 14. La rissa mantiene 13 posti e completa il gruppo con avversari estratti senza duplicati. Una prova in Chrome con giocatore e spettatore ha verificato l’ordine delle super nella stessa stanza.
+
 ## Premiazioni e impostazioni
 
 - L’attesa della rissa è un parametro riservato agli amministratori. I test coprono valore predefinito, autorizzazioni, limiti, salvataggio, riavvio e conservazione della scadenza di una stanza già in conto alla rovescia.

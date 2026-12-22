@@ -15,6 +15,7 @@ const Entrate = (() => {
     milanovski: ['check', 'note'],
     rega: ['pitch', 'euro'],
     olivari: ['dance', 'record'],
+    miotto: ['pitch', 'camera'],
   };
   function icon(c, type, x, y, a, sc = 1) {
     c.save();
@@ -22,6 +23,9 @@ const Entrate = (() => {
     c.rotate(a);
     c.scale(sc, sc);
     switch (type) {
+      case 'camera':
+        Regia.telecamera(c, 0, 0, 0.135);
+        break;
       case 'tennis':
         disc(c, 0, 0, 14, '#dcf749', 2.5);
         for (const d of [-1, 1]) {

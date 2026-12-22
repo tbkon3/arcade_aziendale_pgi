@@ -143,7 +143,7 @@ function drawHUD(c, g) {
       'Rispondi a tutti?  •  Ultime parole famose.',
       'Ci siamo persi gli ultimi 30 minuti. Puoi ripetere?',
       'Per la rivincita abbiamo preparato solo 299 slide.',
-      'La firma va qui. Dove c’è il cratere.',
+      'Avevo detto un passo a destra, non un volo.',
       'Il replay è già in copia al direttore.',
       'Ticket chiuso. Pavimento da riaprire.',
       'Il corriere è passato. Anche due volte.',
@@ -152,6 +152,7 @@ function drawHUD(c, g) {
       'Prova, prova… qualcuno è ancora in piedi?',
       'La seconda sberla era compresa nell’IVA.',
       'Prima di riaccenderlo, aspetta che si rialzi.',
+      'Regia, stacca! Questo va nei fuori onda.',
     ];
     note(
       c,
@@ -164,19 +165,19 @@ function drawHUD(c, g) {
       gold,
     );
   } else if (f) {
-    label(c, f.ch.ultName, 640, 692, 34, gold, 'center', 700);
+    label(c, f.raptor ? 'CONSEGNA VELOCIRAPTOR' : f.ch.ultName, 640, 692, 34, gold, 'center', 700);
     if (['lescio', 'schmid'].includes(f.ch.id)) {
       rect(c, 1003, 672, 261, 40, cream, 6);
       disc(c, 1028, 692, 8, red);
       note(c, 'Nuovo messaggio', 1048, 692, 18, ink, 'left');
     }
     const hint = {
-      salsa: 'W   SALTA IL MULETTO!',
+      salsa: f.raptor ? 'W   SALTA IL RAPTOR!' : 'W   SALTA IL MULETTO!',
       razzari: 'W   SALTA ALL’IMPATTO!',
       schmid: 'MUOVITI!',
       cassano: 'ESCI DAL BUDGET!',
     }[f.ch.id];
-    if (hint) label(c, hint, 36, 691, 23, cyan, 'left');
+    if (hint) label(c, hint, 36, 691, 23, cyan, 'left', 246);
   } else if (g.demo) label(c, 'DEMO     •     PREMI INVIO PER TORNARE AL MENU', 640, 692, 26, gold);
   else if (vs) {
     note(c, 'G1   WASD     J  K  L  I  U', 29, 692, 20, gold, 'left');
@@ -224,7 +225,15 @@ function pauseMenu(g) {
     pauseBoxes,
     (i) => {
       if (i === 0) g.paused = false;
-      if (i === 1) App.set(new FightScene(g.f1.ch, g.f2.ch, { mode: g.mode, diff: g.diff }));
+      if (i === 1)
+        App.set(
+          new FightScene(g.f1.ch, g.f2.ch, {
+            mode: g.mode,
+            diff: g.diff,
+            stageRule: App.stageRule,
+            stages: App.stages,
+          }),
+        );
       if (i === 2) pickMode(g.mode);
       if (i === 3) goHome();
     },

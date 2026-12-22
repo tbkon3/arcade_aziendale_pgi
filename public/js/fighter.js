@@ -199,6 +199,7 @@ class Fighter {
     this.resetRound();
   }
   resetRound() {
+    this.raptor = false;
     this.x = this.side === 0 ? 370 : 910;
     this.y = GROUND;
     this.vx = 0;
@@ -359,6 +360,7 @@ class Fighter {
         break;
       case 'block':
         this.faceOpp(opp);
+        if (this.ch.id === 'salsa' && this.tryUlt(c, opp)) break;
         this.vx *= 0.5;
         this.expr = 'block';
         if (!c.block) this.toNeutral();
@@ -441,8 +443,7 @@ class Fighter {
     this.pose = lerpPose(this.pose, tp.P, tp.snap ? 1 : 0.38);
   }
 
-  neutral(c, opp) {
-    this.faceOpp(opp);
+  tryUlt(c, opp) {
     if (
       this.want('ult') &&
       this.meter >= 100 &&
@@ -451,8 +452,15 @@ class Fighter {
       opp.state !== 'ultPrep'
     ) {
       this.use('ult');
-      return this.startUlt(opp);
+      this.raptor = this.ch.id === 'salsa' && !c.block;
+      this.startUlt(opp);
+      return true;
     }
+    return false;
+  }
+  neutral(c, opp) {
+    this.faceOpp(opp);
+    if (this.tryUlt(c, opp)) return;
     const sp = this.moves.special;
     if (this.want('special') && this.cool <= 0 && (!sp.canUse || sp.canUse(this))) {
       this.use('special');
