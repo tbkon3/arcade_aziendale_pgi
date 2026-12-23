@@ -105,13 +105,14 @@ function history() {
   const { me: m, totals: t, history: h } = data;
   return `<div class="intro between"><h1>Il mio profilo</h1>${cmd('Esci', 'logout', 'secondary')}</div>
  <div class="panel profile">${faceTag(m.avatar)}<div><p class="eyebrow">${m.admin ? 'Amministratore' : 'Giocatore'} · dal ${date(m.created)}</p><h2>${esc(m.name)}</h2><p>${t.played} incontri in rete · ${t.wins} vittorie · ${data.events.filter((t) => t.champion === m.id).length} tornei vinti</p></div>${cmd('Modifica profilo', 'profile', 'primary')}</div>
+ <div class="panel between"><div><p class="eyebrow">Comandi</p><h3>Tastiera</h3><p>Salva sul profilo i comandi per te e per chi gioca sul tuo PC.</p></div>${cmd('Personalizza tasti', 'keys', 'secondary')}</div>
  <div class="panel between"><div><p class="eyebrow">Costume · Miotto</p><h3>MY8 LIVE · ${data.my8.count}/3</h3><p>${data.my8.count < 3 ? 'Completa tre incontri con MY8 per avere il cappello arancione. Vale anche l’allenamento come giocatore 1.' : data.my8.live ? 'In uso · Cappellone e visiera' : 'In uso · Cuffie da regia'}</p></div>${data.my8.count === 3 ? cmd(data.my8.live ? 'Indossa le cuffie' : 'Indossa il cappello', 'costume', 'secondary') : ''}</div>
  ${playing()}<h2 class="section">Ultimi incontri in rete</h2><div class="panel">${h.length ? `<div class="scroll"><table><thead><tr><th>Data</th><th>Evento</th><th>Risultato</th><th>Esito</th></tr></thead><tbody>${h.map((e) => `<tr><td>${date(e.at)}</td><td>${esc(e.title)}</td><td>${esc(e.result)}</td><td class="${e.won ? 'green' : ''}"><b>${e.won ? 'Vittoria' : 'Sconfitta'}</b></td></tr>`).join('')}</tbody></table></div>` : '<p>Ancora nessun incontro in rete. Sfida un collega per iniziare!</p>'}<p class="fine">Le sfide al PC e sulla stessa tastiera sono allenamenti e non contano nello storico.</p></div>`;
 }
 function listPage(admin) {
   const ended = (t) => ['done', 'cancel'].includes(t.phase);
   return `<div class="intro between"><h1>${admin ? 'Amministrazione' : 'Tornei'}</h1>${data.me.admin ? cmd('+ Crea torneo', 'create', 'primary') : ''}</div>
- ${admin ? `<div class="panel between"><div><h3>Codice invito</h3><p>${data.users.length} profili registrati. Condividi il codice solo con i colleghi.</p><details><summary>Mostra il codice</summary><code>${esc(data.invite)}</code> ${cmd('Copia', 'copyInvite')}</details></div>${cmd('Cambia codice', 'invite', 'secondary')}</div><div class="panel between"><div><h3>Attesa della rissa · ${data.rumbleWait} s</h3><p>Il timer parte alla prima scelta, raggiunto il minimo di giocatori LAN.</p></div>${cmd('Modifica attesa', 'rumbleWait', 'secondary')}</div>` : playing()}
+ ${admin ? `<div class="panel between"><div><h3>Codice invito</h3><p>${data.users.length} profili registrati. Condividi il codice solo con i colleghi.</p><details><summary>Mostra il codice</summary><code>${esc(data.invite)}</code> ${cmd('Copia', 'copyInvite')}</details></div></div><div class="panel between"><div><h3>Attesa della rissa · ${data.rumbleWait} s</h3><p>Il timer parte alla prima scelta, raggiunto il minimo di giocatori LAN.</p></div>${cmd('Modifica attesa', 'rumbleWait', 'secondary')}</div>` : playing()}
  ${admin ? `<div class="panel between"><div><h3>Scenari</h3><p>Assegna uno sfondo fisso o lascia la scelta ai giocatori. Puoi usare regole diverse per ogni torneo.</p></div>${cmd('Configura scenari', 'stageRules', 'secondary')}</div>` : ''}
  <h2 class="section">In programma e in corso</h2>${events(data.events.filter((t) => !ended(t)))}
  ${data.events.some(ended) ? '<h2 class="section">Archivio</h2>' + events(data.events.filter(ended)) : ''}`;
@@ -196,6 +197,7 @@ async function refresh(force = false) {
     previous = fingerprint;
     const wasPlaying = data?.events.some((t) => t.id === key && ['ko', 'groups'].includes(t.phase));
     data = next;
+    Tasti.use(data.keys);
     $('#top').innerHTML = nav(page || 'gioca');
     $('#main').innerHTML =
       page === 'diretta'
@@ -465,7 +467,13 @@ document.addEventListener('click', async (e) => {
         break;
       case 'help':
         modal(
-          `<div class="stack"><h2>Comandi</h2><p><b>Scenari</b> · Prima di confermare il personaggio, premi I o tocca la miniatura per scegliere lo scenario. In rete usa il menu della lobby. L’amministratore può impostare uno scenario per tutti.</p><p><b>Duello</b> · A e D per spostarti, W per saltare, S per parare. J pugno, K calcio, L speciale, I ultimate a barra piena, U provocazione. Prova J → J → K → L. Con Salsa Dolce premi I per il velociraptor o giù + I per il muletto.</p><p><b>Secondo giocatore sullo stesso PC</b> · Frecce e tasti 1–5, anche sul tastierino.</p><p><b>Rissa</b> · WASD o frecce per muoverti. Tieni J o K per colpire più volte, L esegue un lancio a distanza, U para e Spazio ti fa scattare. A barra piena, I colpisce tutto intorno, anche dietro. Infligge ${FormatoRissa.superMove.close} danni da vicino e ${FormatoRissa.superMove.edge} al bordo. Schiva con Spazio.</p><p>Su schermi touch usa i tasti virtuali in orizzontale. M per l’audio. P per mettere in pausa i duelli liberi.</p></div>`,
+          `<div class="stack"><h2>Comandi</h2>
+          <p><b>Scenari</b> · Prima di confermare il personaggio, premi ${Tasti.key('ult')} o tocca la miniatura. In rete usa il menu della lobby. L’amministratore può impostare uno scenario per tutti.</p>
+          <p><b>Duello</b> · ${Tasti.guide()} Prova ${Tasti.combo()}. Con Salsa Dolce premi ${Tasti.key('ult')} per il velociraptor o ${Tasti.key('block')} + ${Tasti.key('ult')} per il muletto.</p>
+          <p><b>G2 sullo stesso PC</b> · ${Tasti.summary(1)} per salto, sinistra, parata, destra, pugno, calcio, speciale, ultimate e provocazione. N indica il tastierino numerico.</p>
+          <p><b>Rissa</b> · ${Tasti.guide(true)} La super colpisce anche dietro. Infligge ${FormatoRissa.superMove.close} danni da vicino e ${FormatoRissa.superMove.edge} al bordo.</p>
+          <p>Su schermi touch usa i tasti virtuali in orizzontale. M per l’audio. P per mettere in pausa i duelli liberi.</p>
+          ${cmd('Personalizza tasti', 'keys', 'primary')}</div>`,
         );
         break;
       case 'logout':
@@ -511,9 +519,8 @@ document.addEventListener('click', async (e) => {
       case 'copy':
         copy(location.origin + roomUrl(key));
         break;
-      case 'invite':
-        if (confirm('Sostituire il codice di invito? Il vecchio codice smetterà di funzionare.'))
-          manage({ action });
+      case 'keys':
+        editKeys(data.keys);
         break;
       case 'forfeit': {
         const m = t.matches.find((m) => m.id === key),

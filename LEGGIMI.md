@@ -1,13 +1,13 @@
 # Vendicatori d’ufficio · Arcade
 
-Il minisito ospita partite e tornei privati su un computer del gruppo. Usa un solo processo Node con SQLite locale. Il pacchetto contiene il gioco, il server e i test. Le foto di riferimento, i profili di prova e i codici usati nei test restano fuori dal pacchetto.
+Il minisito ospita partite e tornei privati su un computer del gruppo. Usa un solo processo Node con SQLite locale. Il pacchetto LAN contiene il gioco, il server, i test e il file privato dei codici. Riservalo a chi gestisce il server.
 
 ## Avvio in Windows
 
 1. Estrai tutta la cartella su un disco locale del PC che farà da server. Serve Node.js con il modulo integrato node:sqlite. La versione provata è la 22.20.0. Non devi installare pacchetti npm.
 2. Fai doppio clic su **AVVIA.cmd**. Per provare il sito solo sul tuo computer premi Invio. Per giocare con i colleghi connettiti prima alla VPN e scegli il numero dell'indirizzo IPv4 corrispondente alla VPN. Lascia aperta la finestra del server.
 3. Il browser apre il minisito. Per il primo accesso scegli **Registrati** e usa il codice **Primo amministratore** che compare nella finestra del server. È monouso. Scegli un soprannome e una password dedicata al gioco, di almeno otto caratteri.
-4. Passa ai colleghi soltanto l'indirizzo mostrato e il codice **Invito colleghi**. Usa **Admin → Mostra il codice** per ritrovarlo. Con **Cambia codice** disattivi il precedente per le nuove iscrizioni. I profili già creati rimangono validi.
+4. Passa ai colleghi soltanto l'indirizzo mostrato e il codice **Invito colleghi**. Usa **Admin → Mostra il codice** per ritrovarlo. L'invito rimane fisso dopo gli aggiornamenti. I profili già creati rimangono validi.
 5. Se hai cominciato in locale, arresta il server con Ctrl+C prima di riavviarlo sulla VPN. Gli account e i tornei si conservano. Quando cambia indirizzo è necessario rifare l'accesso. Il percorso dopo l'indirizzo nei link dei tornei rimane valido.
 
 Il PC deve restare acceso e raggiungibile. Chi è connesso alla VPN apre il link nel browser. Su telefoni e tablet è consigliato lo schermo orizzontale. Se la connessione non riesce, verifica con chi gestisce la rete che la VPN consenta il traffico fra dispositivi e l'accesso alla porta TCP 8787 del PC ospitante. Non aprire la porta su Internet.
@@ -61,6 +61,10 @@ Le 81 clip italiane sono incluse nel gioco in `js/doppiaggio.js`. Sono state pro
 
 ### Comandi
 
+Apri **Profilo → Personalizza tasti** oppure **Comandi → Personalizza tasti**. Seleziona un comando e premi il nuovo tasto. Se è occupato, i due comandi si scambiano. Esc annulla la selezione. Premi **Salva tasti** per usare la configurazione dal prossimo ingresso in partita, anche su un altro computer. Per tornare ai valori iniziali scegli **Ripristina** e poi **Salva tasti**.
+
+G1 vale in palestra, contro il PC, in LAN, nei tornei e nella rissa. G2 si usa solo sulla stessa tastiera ed è salvato nello stesso profilo. La tastiera usa la posizione fisica dei tasti. M, P, Esc, Invio e Backspace sono riservati. In palestra le scorciatoie di combo e muletto si spostano se occupate. Le indicazioni seguenti descrivono i comandi predefiniti.
+
 | Azione | PC e rete | Secondo sulla tastiera |
 |---|---|---|
 | Muoviti | A, D | Frecce sinistra e destra |
@@ -109,6 +113,10 @@ La finale del torneo prevede una premiazione di circa 5 secondi con coppa e podi
 Il vincitore e il finalista ricevono oro e argento. Chi perde una semifinale giocata o assegnata a tavolino riceve il bronzo, a pari merito se sono in due. I passaggi gratuiti non assegnano il bronzo. Se i gironi qualificano direttamente due finalisti, il bronzo va al primo escluso di ogni girone. Con due soli partecipanti sono assegnati oro e argento.
 
 ## Server e dati
+
+Conserva **club-inviti.json** accanto a **server.cjs** e la cartella **dati** a ogni aggiornamento. Il file privato del server contiene i campi `bootstrap` e `invite`, due stringhe distinte di 20 caratteri esadecimali maiuscoli. Includilo solo nello ZIP privato LAN, mai in Git o in `public`. All'avvio il server applica i codici anche a un database precedente. Se l'amministratore è già stato creato, il primo codice rimane consumato. Un database vuoto costituisce una nuova installazione.
+
+Se manca il file privato, il server riutilizza i codici in SQLite. Solo una nuova installazione dai sorgenti senza configurazione privata genera codici propri.
 
 Il lanciatore usa HTTP e sceglie una sola interfaccia. Usalo su loopback o all'interno di una VPN privata fidata. Il sito non configura la VPN. Per HTTPS interno si possono fornire certificato e chiave o un proxy HTTPS aziendale. In caso di proxy, conserva l'header Host, disabilita il buffering per i flussi SSE e imposta CLUB_ORIGIN all'origine esterna esatta, senza barra finale.
 

@@ -1,4 +1,5 @@
 # Stato locale del server
+/club-inviti.json
 dati/
 *.sqlite*
 *.db

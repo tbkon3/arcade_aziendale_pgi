@@ -121,7 +121,7 @@ function drawLobby(m) {
  ${Attesa.html()}
  ${Attesa.stageHtml(m, me)}
  ${rosterGrid(selected, taken)}
- <p class="fine lobbyRow">${arena ? 'Segui la freccia arancione. Nei primi 4 secondi puoi muoverti al sicuro. Usa WASD o le frecce. Tieni premuto J o K per colpire. L esegue un lancio a distanza, I attiva la super, U para e Spazio ti fa scattare.' : 'A e D per spostarti, W per saltare, S per parare. J pugno, K calcio, L speciale, I ultimate, U provocazione.'} Su telefono usa la modalità orizzontale.</p>`;
+ <p class="fine lobbyRow">${arena ? 'Segui la freccia arancione. Nei primi 4 secondi puoi muoverti al sicuro. ' : ''}${Tasti.guide(arena)} Su telefono usa la modalità orizzontale.</p>`;
   portraits($('#lobby'));
   if (arena) {
     for (const i of m.format.picks) {
@@ -351,35 +351,23 @@ function pressVirtual(code, down) {
   );
 }
 function touchKeys(arena) {
-  const keys = arena
-    ? [
-        ['A', '←'],
-        ['D', '→'],
-        ['W', '↑'],
-        ['S', '↓'],
-        ['J', 'Pugno'],
-        ['K', 'Calcio'],
-        ['L', 'Lancio'],
-        ['I', 'Super'],
-        ['U', 'Para'],
-        ['Space', 'Scatto'],
-      ]
-    : [
-        ['A', '←'],
-        ['D', '→'],
-        ['W', '↑'],
-        ['S', '↓'],
-        ['J', 'Pugno'],
-        ['K', 'Calcio'],
-        ['L', 'Spec.'],
-        ['I', 'Super'],
-        ['U', 'Sfida'],
-      ];
+  const keys = [
+    ['left', '←'],
+    ['right', '→'],
+    ['up', '↑'],
+    ['block', '↓'],
+    ['punch', 'Pugno'],
+    ['kick', 'Calcio'],
+    ['special', arena ? 'Lancio' : 'Spec.'],
+    ['ult', 'Super'],
+    ['taunt', arena ? 'Para' : 'Sfida'],
+  ];
+  if (arena) keys.push(['dash', 'Scatto']);
   const buttons = (a) =>
     a
       .map(
         ([k, name]) =>
-          `<button data-code="${k === 'Space' ? k : 'Key' + k}">${k === 'Space' ? '»' : k}<small>${name}</small></button>`,
+          `<button data-code="${Tasti.code(k)}">${k === 'dash' ? '»' : Tasti.key(k)}<small>${name}</small></button>`,
       )
       .join('');
   $pad.innerHTML =
@@ -430,7 +418,7 @@ function draw(now) {
           [256, 'taunt'],
         ])
           if (Input.held(key)) value |= bit;
-        if (Input.tap('Space')) value |= 512;
+        if (Input.tap(Tasti.code('dash'))) value |= 512;
       }
       if (
         !watching &&
@@ -554,22 +542,19 @@ if (!watching)
       }
     } catch {}
   }, 10000);
-if (room) {
-  view('lobby');
-  listen();
-} else {
-  view('lobby');
-  touchKeys(false);
-  $('#pause').hidden = false;
-  $info.textContent = localMode === 'local' ? 'Due giocatori · stessa tastiera' : 'Partita libera · PC';
-  const mode = localMode === 'local' ? 'local' : 'cpu';
-  api('stages')
-    .then(({ stageRules, my8 }) => {
-      App.live = my8.live;
-      App.stageRule = stageRules[mode];
-      pickMode(mode);
-      view('board');
-    })
-    .catch((e) => failed(e.message));
-}
+view('lobby');
+api('stages')
+  .then(({ stageRules, my8, keys }) => {
+    Input.configure(keys);
+    if (room) return listen();
+    touchKeys(false);
+    $('#pause').hidden = false;
+    const mode = localMode === 'local' ? 'local' : 'cpu';
+    $info.textContent = mode === 'local' ? 'Due giocatori · stessa tastiera' : 'Partita libera · PC';
+    App.live = my8.live;
+    App.stageRule = stageRules[mode];
+    pickMode(mode);
+    view('board');
+  })
+  .catch((e) => failed(e.message));
 requestAnimationFrame(draw);

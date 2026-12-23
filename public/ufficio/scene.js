@@ -241,7 +241,7 @@ class StageGallery {
     btn(c, 'INDIETRO', backBox, hit(...backBox), 24);
     note(
       c,
-      'Scegli con le frecce e conferma con Invio oppure tocca una miniatura.',
+      'Scegli con ' + Tasti.move() + ' e conferma con Invio oppure tocca una miniatura.',
       298,
       644,
       21,
@@ -395,19 +395,28 @@ class SelectScene {
     label(c, allowed ? 'CAMBIA SCENARIO' : 'SCENARIO IMPOSTATO', 201, 469, 19, gold, 'left', 194);
     if (allowed) {
       rect(c, 396, 456, 27, 24, gold, 4);
-      label(c, 'I', 409, 469, 19, ink);
+      label(c, Tasti.key('ult'), 409, 469, 19, ink, 'center', 24);
     }
     label(c, StageMenu.name(stage), 201, 505, 25, cream, 'left', 222);
     if (App.mode === 'cpu') {
-      note(c, 'DIFFICOLTÀ    /    L per cambiare', 463, 460, 18, cream, 'left');
+      note(
+        c,
+        'DIFFICOLTÀ    /    ' + Tasti.key('special') + ' per cambiare',
+        463,
+        460,
+        18,
+        cream,
+        'left',
+        345,
+      );
       diffBtns.forEach(([x, y, w, h], i) => {
         const on = i === App.diff;
         rect(c, x, y, w, h, on ? gold : cream, 5, 3, hit(x, y, w, h) ? gold : ink);
         label(c, AI_LV[i].name, x + w / 2, y + h / 2, 22, ink);
       });
     } else {
-      note(c, 'G1    WASD    +    J   K   L   I   U', 465, 469, 20, gold, 'left');
-      note(c, 'G2    Frecce    +    1   2   3   4   5', 465, 510, 20, cyan, 'left');
+      note(c, 'G1    ' + Tasti.summary(0), 465, 469, 20, gold, 'left', 345);
+      note(c, 'G2    ' + Tasti.summary(1), 465, 510, 20, cyan, 'left', 345);
     }
     if (this.second) {
       const chosen = COLLEGHI[App.p1];
@@ -446,7 +455,7 @@ class SelectScene {
         col = i ? gold : cyan;
       label(
         c,
-        (num ? (i ? '4' : '3') : i ? 'I' : 'L') +
+        Tasti.key(i ? 'ult' : 'special', num) +
           '   /   ' +
           (i ? (a.raptorName ?? a.ultName) : a.specialName.toUpperCase()),
         863,
@@ -461,7 +470,7 @@ class SelectScene {
     if (a.raptorName)
       note(
         c,
-        (num ? '↓ + 4' : 'S + I') + '   /   ' + a.ultName + '  ·  Muletto',
+        Tasti.key('block', num) + ' + ' + Tasti.key('ult', num) + '   /   ' + a.ultName + '  ·  Muletto',
         863,
         667,
         17,

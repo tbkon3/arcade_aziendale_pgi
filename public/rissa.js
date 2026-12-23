@@ -157,11 +157,12 @@ class RissaView {
       message = 'Entri tra ' + Math.ceil((who.enter - s.time) / 60) + ' s';
     else if (focus)
       message = 'Scudo attivo · Muoviti!   ' + Math.ceil((who.enter + s.shield - s.time) / 60) + ' s';
-    else if (me && s.time - who.enter < s.shield + 85) message = 'VIA!   Tieni premuto J o K';
+    else if (me && s.time - who.enter < s.shield + 85)
+      message = 'VIA!   Tieni premuto ' + Tasti.key('punch') + ' o ' + Tasti.key('kick');
     else if (me && s.edge && (me[0] < s.edge + 10 || me[0] > 1280 - s.edge - 10)) {
       message = 'Rientra al centro!';
       tint = '#ff8369';
-    } else if (me && me[4] >= 100) message = 'Super pronta  ·  Premi I';
+    } else if (me && me[4] >= 100) message = 'Super pronta  ·  Premi ' + Tasti.key('ult');
     if (message) {
       rect(c, 446, 90, 388, 42, tint, 10, 3);
       note(c, message, 640, 111, 22, ink, 'center', 365);
@@ -174,24 +175,25 @@ class RissaView {
     rect(c, 0, 665, W, 55, ink);
     if (me && !me[8]) {
       const keys = [
-        ['WASD', 'Muovi'],
-        ['J', 'Pugno'],
-        ['K', 'Calcio'],
-        ['L', 'Lancio'],
-        ['I', 'Super'],
-        ['U', 'Para'],
-        ['SPAZIO', 'Scatto'],
+        ['move', 'Muovi'],
+        ['punch', 'Pugno'],
+        ['kick', 'Calcio'],
+        ['special', 'Lancio'],
+        ['ult', 'Super'],
+        ['taunt', 'Para'],
+        ['dash', 'Scatto'],
       ];
       let x = 40;
-      for (const [key, desc] of keys) {
-        const w = key.length > 1 ? 88 : 37;
+      for (const [action, desc] of keys) {
+        const key = action === 'move' ? Tasti.move() : Tasti.key(action);
+        const w = action === 'move' || action === 'dash' ? 88 : 43;
         const disabled =
-          (focus && ['J', 'K', 'L', 'I'].includes(key)) ||
-          (key === 'I' && me[4] < 100) ||
-          (key === 'SPAZIO' && me[12]);
-        const color = disabled ? '#888888' : key === 'I' ? cyan : gold;
+          (focus && ['punch', 'kick', 'special', 'ult'].includes(action)) ||
+          (action === 'ult' && me[4] < 100) ||
+          (action === 'dash' && me[12]);
+        const color = disabled ? '#888888' : action === 'ult' ? cyan : gold;
         rect(c, x, 676, w, 33, color, 6);
-        note(c, key, x + w / 2, 693, 18, ink);
+        note(c, key, x + w / 2, 693, 18, ink, 'center', w - 5);
         note(c, desc, x + w + 10, 693, 20, disabled ? '#bbbbbb' : cream, 'left');
         x += w + 121;
       }

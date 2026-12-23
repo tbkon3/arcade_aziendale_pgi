@@ -93,6 +93,22 @@ test(
       jar.push(r.headers.get('set-cookie').split(';')[0]);
     }
     assert.equal((await call('/dati/club.sqlite', jar[0])).status, 404);
+    assert.equal((await call('/club-inviti.json', jar[0])).status, 404);
+    const defaults = (await api('state', jar[0])).keys;
+    const custom = { ...defaults, punch: 'KeyC', dash: 'KeyX', special2: 'KeyV' };
+    await api('manage', jar[1], { action: 'keys', keys: custom, uid: 1 });
+    assert.deepEqual((await api('stages', jar[1])).keys, custom);
+    assert.deepEqual((await api('state', jar[0])).keys, defaults);
+    assert.equal((await api('state', jar[1])).invite, undefined);
+    for (const keys of [
+      null,
+      {},
+      { ...custom, ult: custom.punch },
+      { ...custom, left: 'KeyP' },
+      { ...custom, extra: 'KeyY' },
+    ]) {
+      assert.equal((await call('/api/manage', jar[1], { action: 'keys', keys })).status, 400);
+    }
     assert.equal(
       (await call('/api/manage', jar[2], { action: 'create', kind: 'ko', name: 'Test' })).status,
       403,
@@ -134,8 +150,25 @@ test(
     await Promise.all([...feeds, spectator].map((f) => f.close().catch(() => {})));
     const saved = (await get()).champion;
     assert.equal((await api('turn', jar[0])).ready, null);
+    const originalInvite = invite,
+      firstCode = bootstrap;
     await stop();
+    invite = bootstrap = undefined;
     await start();
+    assert.ok(originalInvite === invite && !bootstrap);
+    assert.equal(
+      (
+        await call('/api/signup', '', {
+          name: 'SecondAdmin',
+          password: 'password-test',
+          avatar: 0,
+          code: firstCode,
+        })
+      ).status,
+      403,
+    );
+    assert.deepEqual((await api('state', jar[1])).keys, custom);
+    assert.deepEqual((await api('stages', jar[2])).keys, defaults);
     assert.equal((await get()).champion, saved);
     assert.equal((await get()).awards.podium[0].id, saved);
     assert.equal((await api('state', jar[1])).rumbleWait, 10);

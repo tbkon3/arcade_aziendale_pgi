@@ -18,6 +18,8 @@ Apri [il gioco in locale](http://127.0.0.1:8787). Al primo avvio, registrati con
 
 ## Gestione del server
 
+Le preferenze in **Profilo → Personalizza tasti** seguono l'account. Il pacchetto LAN include il file privato `club-inviti.json` accanto a `server.cjs`. Conservalo negli aggiornamenti insieme a `dati/` e tienilo fuori da Git. In una nuova installazione dai soli sorgenti il server genera codici indipendenti.
+
 Mantieni attivo un solo processo Node durante gli incontri. Le partite in corso risiedono in memoria. Profili, tornei e risultati sono salvati in `dati/club.sqlite`. Conserva la cartella `dati` su disco persistente e fai un backup a server fermo prima di aggiornare.
 
 Il server gestisce anche l’accesso ai file di gioco. Pubblicare direttamente la cartella `public` esporrebbe i contenuti senza verifica dell’invito. Per la configurazione della VPN, HTTPS, i comandi e la gestione dei tornei consulta [la guida completa](LEGGIMI.md).

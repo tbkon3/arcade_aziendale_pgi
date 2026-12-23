@@ -3,22 +3,21 @@
 //  INPUT: tastiera + gamepad + mouse, con rilevamento "appena premuto".
 // =============================================================
 const Input = (() => {
-  const MAP = {
-    left: ['KeyA', 'ArrowLeft'],
-    right: ['KeyD', 'ArrowRight'],
-    up: ['KeyW', 'ArrowUp'],
-    down: ['KeyS', 'ArrowDown'],
-    block: ['KeyS', 'ArrowDown'],
-    punch: ['KeyJ'],
-    kick: ['KeyK'],
-    special: ['KeyL'],
-    ult: ['KeyI'],
-    taunt: ['KeyU'],
-    confirm: ['Enter', 'NumpadEnter', 'Space', 'KeyJ'],
-    back: ['Escape', 'Backspace', 'KeyK'],
-    pause: ['Escape', 'KeyP'],
-    mute: ['KeyM'],
-  };
+  const keys = Tasti.actions;
+  let MAP, layouts;
+  function configure(saved) {
+    Tasti.use(saved);
+    layouts = [Tasti.bindings(), Tasti.bindings(1)];
+    MAP = Tasti.bindings(0, true);
+    MAP.down = MAP.block;
+    MAP.confirm = ['Enter', 'NumpadEnter', ...MAP.punch];
+    if (!keys.some((k) => Tasti.code(k) === 'Space')) MAP.confirm.push('Space');
+    MAP.back = ['Escape', 'Backspace', ...MAP.kick];
+    MAP.pause = ['Escape', 'KeyP'];
+    MAP.mute = ['KeyM'];
+    held.clear();
+    fresh.clear();
+  }
   const held = new Set(),
     fresh = new Set();
   let padHeld = {},
@@ -27,6 +26,7 @@ const Input = (() => {
   const mouse = { x: -1, y: -1, click: false, moved: false };
 
   addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
     if (
       e.target instanceof Element &&
       e.target.closest('input, select, textarea, [contenteditable="true"]')
@@ -95,28 +95,13 @@ const Input = (() => {
     });
   }
 
-  const keys = ['left', 'right', 'block', 'up', 'punch', 'kick', 'special', 'ult', 'taunt'];
-  const layouts = [
-    ['KeyA', 'KeyD', 'KeyS', 'KeyW', 'KeyJ', 'KeyK', 'KeyL', 'KeyI', 'KeyU'],
-    [
-      'ArrowLeft',
-      'ArrowRight',
-      'ArrowDown',
-      'ArrowUp',
-      'Numpad1',
-      'Numpad2',
-      'Numpad3',
-      'Numpad4',
-      'Numpad5',
-    ],
-  ];
+  configure();
   function sample(side = 0) {
     let mask = 0;
     keys.forEach((name, i) => {
       const set = i < 3 ? held : fresh;
       if (
-        set.has(layouts[side][i]) ||
-        (side && i >= 4 && set.has('Digit' + (i - 3))) ||
+        layouts[side][name].some((code) => set.has(code)) ||
         (!side && padHeld[name] && (i < 3 || !padPrev[name]))
       )
         mask |= 1 << i;
@@ -125,6 +110,7 @@ const Input = (() => {
   }
   return {
     keys,
+    configure,
     sample,
     raw: (k) => held.has(k),
     tap: (k) => fresh.has(k),

@@ -171,32 +171,39 @@ function drawHUD(c, g) {
       disc(c, 1028, 692, 8, red);
       note(c, 'Nuovo messaggio', 1048, 692, 18, ink, 'left');
     }
+    const jump = Tasti.key('up', vs && f.side === 0);
     const hint = {
-      salsa: f.raptor ? 'W   SALTA IL RAPTOR!' : 'W   SALTA IL MULETTO!',
-      razzari: 'W   SALTA ALL’IMPATTO!',
+      salsa: f.raptor ? jump + '   SALTA IL RAPTOR!' : jump + '   SALTA IL MULETTO!',
+      razzari: jump + '   SALTA ALL’IMPATTO!',
       schmid: 'MUOVITI!',
       cassano: 'ESCI DAL BUDGET!',
     }[f.ch.id];
     if (hint) label(c, hint, 36, 691, 23, cyan, 'left', 246);
   } else if (g.demo) label(c, 'DEMO     •     PREMI INVIO PER TORNARE AL MENU', 640, 692, 26, gold);
   else if (vs) {
-    note(c, 'G1   WASD     J  K  L  I  U', 29, 692, 20, gold, 'left');
+    note(c, 'G1   ' + Tasti.summary(0), 29, 692, 20, gold, 'left', 350);
     note(c, 'Pugno   /   Calcio   /   Speciale   /   Ultimate   /   Provoca', 640, 692, 17);
-    note(c, 'G2   Frecce     1  2  3  4  5', 1250, 692, 20, cyan, 'right');
+    note(c, 'G2   ' + Tasti.summary(1), 1250, 692, 20, cyan, 'right', 350);
   } else {
     const me = lan && App.slot ? g.f2 : g.f1;
     let x = 25;
-    for (const [k, s, w] of [
-      ['A D', 'Muovi', 159],
-      ['W', 'Salta', 130],
-      ['S', 'Para', 125],
-      ['J', 'Pugno', 137],
-      ['K', 'Calcio', 131],
-      ['L', me.cool ? 'Ricarica' : 'Speciale', 157],
-      ['I', 'Ultimate', 161],
-      ['U', 'Provoca', 152],
-      ['P', 'Pausa', 120],
+    for (const [action, s, w] of [
+      ['move', 'Muovi', 159],
+      ['up', 'Salta', 130],
+      ['block', 'Para', 125],
+      ['punch', 'Pugno', 137],
+      ['kick', 'Calcio', 131],
+      ['special', me.cool ? 'Ricarica' : 'Speciale', 157],
+      ['ult', 'Ultimate', 161],
+      ['taunt', 'Provoca', 152],
+      ['pause', 'Pausa', 120],
     ]) {
+      const k =
+        action === 'move'
+          ? Tasti.key('left') + ' ' + Tasti.key('right')
+          : action === 'pause'
+            ? 'P'
+            : Tasti.key(action);
       const n = k.length > 1 ? 51 : 31;
       rect(
         c,
@@ -204,11 +211,15 @@ function drawHUD(c, g) {
         676,
         n,
         30,
-        k === 'I' && me.meter === 100 ? gold : k === 'L' && me.cool ? '#898989' : cream,
+        action === 'ult' && me.meter === 100
+          ? gold
+          : action === 'special' && me.cool
+            ? '#898989'
+            : cream,
         5,
       );
-      note(c, k, x + n / 2, 692, 17, ink);
-      note(c, s, x + n + 8, 692, 17, k === 'I' ? gold : cream, 'left');
+      note(c, k, x + n / 2, 692, 17, ink, 'center', n - 4);
+      note(c, s, x + n + 8, 692, 17, action === 'ult' ? gold : cream, 'left', w - n - 14);
       x += w;
     }
   }

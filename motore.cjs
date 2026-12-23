@@ -13,6 +13,7 @@ const lib = [
   'ufficio/ufficio-main',
 ];
 const env = {
+  Tasti: require('./public/tasti.js'),
   innerWidth: 1280,
   innerHeight: 720,
   window: {},

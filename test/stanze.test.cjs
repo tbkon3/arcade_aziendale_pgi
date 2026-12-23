@@ -38,15 +38,15 @@ function invite(t, n) {
   S.action(users[0], { action: 'begin', id: t });
 }
 test('Stanze, registrazione, ruoli e storico persistente', async (t) => {
-  await t.test('Invito obbligatorio, bootstrap monouso, ruoli e scadenza codice', async () => {
+  await t.test('Invito obbligatorio e stabile, bootstrap monouso e ruoli', async () => {
     const first = S.get('bootstrap'),
       old = S.get('invite');
     await assert.rejects(signup('NoCode', ''));
     users.push(await signup('Admin', first));
     await assert.rejects(signup('Again', first));
     assert.equal(users[0].admin, 1);
-    S.action(users[0], { action: 'invite' });
-    await assert.rejects(signup('Old', old));
+    assert.throws(() => S.action(users[0], { action: 'invite' }), /fisso/);
+    assert.ok(S.get('invite') === old);
     for (let i = 1; i < 30; i++) users.push(await signup('Collega ' + i, S.get('invite')));
     assert.equal(users[1].admin, 0);
     assert.throws(() => S.action(users[1], { action: 'create', kind: 'ko', name: 'Cup' }));

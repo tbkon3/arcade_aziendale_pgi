@@ -4,8 +4,10 @@ const fs = require('node:fs'),
 const { DatabaseSync } = require('node:sqlite');
 const { randomBytes } = require('node:crypto');
 const T = require('./tornei.cjs');
+const Tasti = require('./public/tasti.js');
 const { check, integer } = T;
 const code = () => randomBytes(10).toString('hex').toUpperCase();
+const fixed = privateCodes();
 const folder = process.env.CLUB_DATA || path.join(__dirname, 'dati');
 fs.mkdirSync(folder, { recursive: true });
 const db = new DatabaseSync(path.join(folder, 'club.sqlite'));
@@ -27,8 +29,29 @@ function query(sql) {
 }
 const get = (k) => query('SELECT v FROM config WHERE k=?').get(k)?.v;
 const put = (k, v) => query('INSERT OR REPLACE INTO config VALUES(?,?)').run(k, v);
-if (!get('invite')) put('invite', code());
-if (!get('bootstrap') && !query('SELECT 1 FROM users WHERE admin=1').get()) put('bootstrap', code());
+function privateCodes() {
+  const file = path.join(__dirname, 'club-inviti.json');
+  if (!fs.existsSync(file)) return {};
+  try {
+    const config = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+    const valid = (value) => typeof value === 'string' && /^[A-F0-9]{20}$/.test(value);
+    if (valid(config.invite) && valid(config.bootstrap) && config.invite !== config.bootstrap)
+      return config;
+  } catch {
+    // Un errore di parsing potrebbe mostrare i codici nei log.
+  }
+  throw new Error(
+    'Controlla club-inviti.json. Servono due codici esadecimali distinti di 20 caratteri maiuscoli.',
+  );
+}
+transaction(() => {
+  const invite = fixed.invite || get('invite') || code();
+  // Il valore vuoto registra l'uso del codice anche dopo un aggiornamento.
+  const consumed = get('bootstrap') === '' || query('SELECT 1 FROM users WHERE admin=1').get();
+  const first = consumed ? '' : fixed.bootstrap || get('bootstrap') || code();
+  if (get('invite') !== invite) put('invite', invite);
+  if (get('bootstrap') !== first) put('bootstrap', first);
+});
 function transaction(fn) {
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -132,8 +155,17 @@ function progress(uid) {
   if (count < 3) put('my8.' + uid, String(count + 1));
   return my8(uid);
 }
+function keysFor(uid) {
+  const saved = JSON.parse(get('keys.' + uid) ?? 'null');
+  return Tasti.valid(saved) ? saved : Tasti.defaults;
+}
 function action(u, b) {
   const uid = u.id;
+  if (b.action === 'keys') {
+    check(Tasti.valid(b.keys), 'Scegli un tasto valido e diverso per ogni comando.');
+    put('keys.' + uid, JSON.stringify(b.keys));
+    return {};
+  }
   if (b.action === 'trainingMy8') return progress(uid);
   if (b.action === 'costume') {
     check(my8(uid).count === 3 && typeof b.live === 'boolean', 'Completa tre incontri con MY8.');
@@ -177,11 +209,7 @@ function action(u, b) {
     });
     return {};
   }
-  if (b.action === 'invite') {
-    put('invite', code());
-    audit(uid, 'invite', '');
-    return {};
-  }
+  check(b.action !== 'invite', 'Il codice di invito è fisso.', 403);
   if (b.action === 'create') {
     const t = T.create(b);
     t.stageRule = tournamentRule(b.stageRule);
@@ -251,6 +279,7 @@ function summary(u, active, id) {
   return {
     me: u,
     my8: my8(u.id),
+    keys: keysFor(u.id),
     stageRules: stageRules(),
     rumbleWait: waitSeconds(),
     users,
@@ -269,6 +298,7 @@ function turn(uid) {
   return null;
 }
 module.exports = {
+  keysFor,
   my8,
   progress,
   stageRules,

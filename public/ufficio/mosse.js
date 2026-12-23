@@ -2217,14 +2217,12 @@
   const MOVES = [
     {
       id: 'punch',
-      key: 'J',
       label: (c) => c.lines.p,
       desc: (c) => 'Pugno base · ' + dmgPx(c) + ' danni',
       run: () => play([BASE.punch]),
     },
     {
       id: 'kick',
-      key: 'K',
       label: (c) => c.lines.k,
       desc: (c) =>
         'Calcio base · ' +
@@ -2239,43 +2237,37 @@
     },
     {
       id: 'jump',
-      key: 'W',
       label: () => 'Salto',
       desc: () => 'Per schivare i proiettili',
       run: () => play([BASE.jump]),
     },
     {
       id: 'jkick',
-      key: 'W+K',
       label: () => 'Calcio volante',
       desc: () => 'Calcio in salto',
       run: () => play([BASE.jumpKick]),
     },
     {
       id: 'block',
-      key: 'S',
       label: () => 'Parata',
       desc: () => 'Un foglio vola verso di te. Prova a pararlo!',
       run: () => play([BASE.block]),
     },
     {
       id: 'taunt',
-      key: 'U',
       label: () => 'Provocazione',
       desc: (c) => '«' + c.lines.taunt + '»',
       run: () => play([BASE.taunt]),
     },
     {
       id: 'combo',
-      key: 'C',
       label: () => 'Combo',
-      desc: () => 'J → J → K → L tutti di fila',
+      desc: () => Tasti.combo() + ' tutti di fila',
       run: () =>
         play([BASE.punch, BASE.punch, BASE.kick, () => Object.assign(SPEC[ch().id](), { keep: true })]),
     },
     {
       id: 'special',
-      key: 'L',
       label: (c) => c.specialName,
       desc: (c) => 'SPECIALE · ' + c.specialDesc,
       run: () => play([SPEC[ch().id]]),
@@ -2283,7 +2275,6 @@
     },
     {
       id: 'ult',
-      key: 'I',
       label: (c) => c.raptorName || c.ultName,
       desc: (c) => 'ULTIMATE · ' + (c.raptorDesc || c.ultDesc),
       run: () => play([ultAct]),
@@ -2291,7 +2282,6 @@
     },
     {
       id: 'forklift',
-      key: 'O',
       label: (c) => c.ultName,
       desc: (c) => 'ALT · ' + c.ultDesc + ' · In partita, parata + super',
       run: () => {
@@ -2321,6 +2311,18 @@
     drawPortraitHead(x, c, 56, 66, 1.05, false, 'normal', 0);
   });
   function renderPanel() {
+    document.getElementById('gymGuide').textContent =
+      Tasti.key('left') +
+      ' e ' +
+      Tasti.key('right') +
+      ' per cambiare personaggio. ' +
+      gymLabels.jump +
+      ' poi ' +
+      gymLabels.kick +
+      ' per il calcio volante.';
+    if (ch().id === 'mutinelli')
+      document.querySelector('.help').textContent =
+        'Scegli chi invitare, poi premi ' + gymLabels.ult + ' per avviare la call.';
     const c = ch();
     rosterEl.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.i === S.ci));
     infoEl.innerHTML = `<div class="nm" style="color:#f97316">${esc(c.name)}</div><div class="who">${esc(c.who)} · ${esc(c.role)}</div><div class="nick">${esc(c.nick)}</div>`;
@@ -2328,7 +2330,7 @@
       MOVES.map((m, i) =>
         m.id === 'forklift' && c.id !== 'salsa'
           ? ''
-          : `<button type="button" class="mv ${m.cls || ''}" data-m="${i}"><span class="k">${m.key}</span><span class="t"><b>${esc(m.label(c))}</b><small>${esc(m.desc(c))}</small></span></button>`,
+          : `<button type="button" class="mv ${m.cls || ''}" data-m="${i}"><span class="k">${gymLabels[m.id]}</span><span class="t"><b>${esc(m.label(c))}</b><small>${esc(m.desc(c))}</small></span></button>`,
       ).join('') +
       `<button type="button" class="mv all" data-m="all"><span class="k">▶</span><span class="t"><b>Mostra tutte le mosse</b><small>Dalla prima all'ultimate, in sequenza</small></span></button>`;
   }
@@ -2356,9 +2358,8 @@
     S.ci = (i + COLLEGHI.length) % COLLEGHI.length;
     document.getElementById('callTarget').hidden = ch().id !== 'mutinelli';
     const training = ch().id === 'mutinelli';
-    document.querySelector('.help').textContent = training
-      ? 'Scegli chi invitare, poi premi I per avviare la call.'
-      : 'Il primo clic attiva i suoni. La stampante si riavvia da sola dopo il KO.';
+    document.querySelector('.help').textContent =
+      'Il primo clic attiva i suoni. La stampante si riavvia da sola dopo il KO.';
     cv.setAttribute(
       'aria-label',
       training ? 'Barbara contro ' + invitato().name : 'Palestra contro la stampante',
@@ -2421,24 +2422,45 @@
       ]);
     else MOVES[+b.dataset.m].run();
   });
-  const KEYS = {
-    KeyJ: 'punch',
-    KeyK: 'kick',
-    KeyW: 'jump',
-    ArrowUp: 'jump',
-    KeyS: 'block',
-    ArrowDown: 'block',
-    KeyU: 'taunt',
-    KeyC: 'combo',
-    KeyL: 'special',
-    KeyI: 'ult',
-    KeyO: 'forklift',
-  };
-  let wHeld = 0;
+  let gymKeys,
+    gymLabels,
+    wHeld = -Infinity;
+  function configureGym(saved) {
+    Tasti.use(saved);
+    gymKeys = new Map();
+    gymLabels = {};
+    for (const [name, codes] of Object.entries(Tasti.bindings(0, true))) {
+      const id = name === 'up' ? 'jump' : name;
+      gymLabels[id] = Tasti.key(name);
+      for (const code of codes) gymKeys.set(code, id);
+    }
+    gymLabels.jkick = gymLabels.jump + '+' + gymLabels.kick;
+    for (const [id, pref] of [
+      ['combo', 'C'],
+      ['forklift', 'O'],
+    ]) {
+      const letter = [...(pref + 'ZXVBFGHTYQR')].find((k) => !gymKeys.has('Key' + k));
+      gymKeys.set('Key' + letter, id);
+      gymLabels[id] = letter;
+    }
+  }
+  configureGym();
+  fetch('/api/stages')
+    .then((response) => response.json())
+    .then(({ keys }) => {
+      configureGym(keys);
+      renderPanel();
+    })
+    .catch(() => {
+      document.getElementById('gymGuide').textContent +=
+        ' Profilo non disponibile. Uso i tasti predefiniti.';
+    });
   addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
     if (e.target.closest && e.target.closest('input,textarea,select')) return;
     wake();
-    if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+    let id = gymKeys.get(e.code);
+    if (id === 'left') {
       select(
         ordineLottatori[
           (ordineLottatori.indexOf(S.ci) + ordineLottatori.length - 1) % ordineLottatori.length
@@ -2447,7 +2469,7 @@
       e.preventDefault();
       return;
     }
-    if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+    if (id === 'right') {
       select(ordineLottatori[(ordineLottatori.indexOf(S.ci) + 1) % ordineLottatori.length]);
       e.preventDefault();
       return;
@@ -2459,7 +2481,6 @@
         : 'Ingresso, provocazione, super e vittoria';
       return;
     }
-    let id = KEYS[e.code];
     if (!id || e.repeat) return;
     e.preventDefault();
     if (id === 'jump') wHeld = performance.now();

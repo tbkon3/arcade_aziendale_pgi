@@ -645,6 +645,74 @@ dialog {
   width: min(94vw, 540px);
   max-height: 92dvh;
 }
+dialog:has(#keyForm) {
+  padding: 20px 24px;
+  width: min(95vw, 560px);
+}
+#keyForm {
+  gap: 10px;
+  font-size: 14px;
+}
+#keyForm p {
+  margin: 0;
+  line-height: 1.35;
+}
+.keyGrid {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr 1fr;
+  gap: 4px 8px;
+  align-items: center;
+  font-weight: bold;
+}
+.keyGrid b {
+  color: #fff;
+  background: #191919;
+  text-align: center;
+  padding: 6px 0;
+  border-radius: 4px;
+}
+.keyGrid .bind {
+  border: 2px solid #161616;
+  border-radius: 6px;
+  font-weight: 800;
+  background: white;
+  min-height: 31px;
+  box-shadow: 0 1px #161616;
+}
+.keyGrid .bind:hover {
+  background: #ffe0cb;
+}
+.keyGrid .bind[aria-pressed='true'] {
+  background: #f97316;
+  outline: 2px solid #161616;
+  outline-offset: 1px;
+}
+.keyStatus {
+  min-height: 2.7em;
+  font-weight: 600;
+  border-left: 4px solid #f97316;
+  padding-left: 9px;
+}
+.noKey {
+  text-align: center;
+}
+@media (max-width: 480px) {
+  dialog:has(#keyForm) {
+    padding: 16px 12px;
+  }
+  #keyForm h2 {
+    font-size: 28px;
+  }
+  .keyGrid {
+    font-size: 13px;
+    gap: 6px 4px;
+    grid-template-columns: 1.45fr 1fr 1fr;
+  }
+  #keyForm .primary,
+  #keyForm .secondary {
+    padding: 9px 12px;
+  }
+}
 dialog.wide {
   width: min(94vw, 880px);
 }
