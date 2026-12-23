@@ -1164,3 +1164,186 @@ tr.me {
     padding: 0 2px;
   }
 }
+dialog:has(#rumbleForm) {
+  padding: 22px 26px;
+  width: min(94vw, 560px);
+}
+#rumbleForm {
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#rumbleForm label {
+  font-size: 15px;
+  min-width: 0;
+  gap: 4px;
+}
+#rumbleForm select {
+  width: 100%;
+  padding: 9px;
+  min-width: 0;
+  font-size: 16px;
+}
+.rumbleFields {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 12px;
+}
+#rumbleForm .showRoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+#rumbleForm input[type='checkbox'] {
+  width: 21px;
+  height: 21px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: var(--ink);
+}
+.formatPreview {
+  background: var(--ink);
+  color: white;
+  padding: 13px 15px;
+  border-radius: 10px;
+}
+.formatPreview strong {
+  font: normal 24px/1.1 var(--font);
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.formatPreview p {
+  font-size: 15px;
+}
+.seatStrip {
+  display: flex;
+  gap: 4px;
+  margin: 10px 0;
+}
+.seatStrip i {
+  height: 13px;
+  flex: 1;
+  background: #424242;
+  border-radius: 3px;
+}
+.seatStrip .human {
+  background: var(--accent);
+}
+.seatStrip .cpu {
+  background: white;
+}
+.rumbleRow {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px), (max-height: 720px) {
+  dialog:has(#rumbleForm) {
+    padding: 16px;
+  }
+  #rumbleForm {
+    gap: 9px;
+  }
+  #rumbleForm label {
+    font-size: 14px;
+  }
+  .rumbleFields {
+    grid-template-columns: 1.35fr 1fr;
+    align-items: end;
+  }
+}
+.botPicker {
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: white;
+  padding: 9px 12px;
+}
+.botPicker summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+.botPicker summary span {
+  color: var(--link);
+  margin-left: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.botPicker p,
+.botList {
+  margin: 8px 0;
+}
+.botGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+  margin: 12px 0;
+}
+.botGrid .portrait {
+  border-width: 2px;
+  background: #eee;
+  min-width: 0;
+}
+.botGrid .portrait.selected {
+  background: #ffb36b;
+}
+.botGrid .portrait.selected:after,
+.portrait.botReserved:after {
+  content: 'BOT';
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 5px;
+  background: var(--accent);
+  color: var(--ink);
+  font: 14px var(--font);
+  border-radius: 0 0 6px;
+}
+.botGrid span {
+  font-size: clamp(10px, 1vw, 14px);
+}
+#lobby .botGrid canvas {
+  max-height: 68px;
+  object-fit: contain;
+}
+.portrait.botReserved {
+  opacity: 1;
+}
+.portrait.botReserved canvas {
+  opacity: 0.42;
+}
+#rumbleForm .botGrid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#rumbleForm .botGrid span {
+  font-size: 11px;
+}
+@media (min-width: 950px) {
+  dialog:has(#rumbleForm .botPicker[open]:not([hidden])) {
+    width: min(96vw, 1040px);
+  }
+  #rumbleForm:has(.botPicker[open]:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    column-gap: 24px;
+  }
+  #rumbleForm:has(.botPicker[open]:not([hidden])) > :first-child {
+    grid-column: 1/-1;
+  }
+  #rumbleForm .botPicker[open] {
+    grid-column: 2;
+    grid-row: 2/9;
+    align-self: start;
+  }
+}
+@media (max-width: 600px) {
+  .botGrid,
+  #rumbleForm .botGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .botGrid span,
+  #rumbleForm .botGrid span {
+    font-size: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

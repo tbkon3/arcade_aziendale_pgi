@@ -1,6 +1,7 @@
 'use strict';
 // Uno spettatore ha soltanto un flusso di lettura. Non esiste un suo posto di gioco.
 const { check } = require('./tornei.cjs');
+const { entry } = require('./public/formato-rissa.js');
 function open(res) {
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -67,7 +68,10 @@ function liveList(rooms) {
       viewers: r.viewers.size,
       label:
         r.official?.title ||
-        (duel ? 'Duello libero' : r.waves ? 'Rissa a coppie' : 'Rissa tutti insieme'),
+        (duel ? 'Duello libero' : 'Rissa · ' + entry(r.format.groupSize, r.game.people.length)),
+      counts: duel ? undefined : r.game.counts(),
+      connected: duel ? undefined : r.members.filter((p) => p.res).length,
+      total: duel ? undefined : r.game.people.length,
       people: r.start.players,
       paused: !!r.deadline || r.pause,
       score: duel ? [r.game.f1.wins, r.game.f2.wins] : null,

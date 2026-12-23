@@ -54,6 +54,37 @@ function rosterGrid(current, disabled = []) {
     '</div>'
   );
 }
+function botPicker() {
+  return `<details class="botPicker">
+    <summary>Scegli i bot <span></span></summary>
+    <p class="fine">Tocca un ritratto per riservarlo a un bot. Toccalo di nuovo per liberarlo. Gli altri bot vengono estratti tra i personaggi rimasti.</p>
+    <div class="botGrid">${COLLEGHI.map((ch, i) => `<button type="button" class="portrait" data-bot="${i}" title="${esc(ch.name)}">${faceTag(i)}<span>${esc(ch.short)}</span></button>`).join('')}</div>
+    <button class="chip" type="button" data-shuffle>Tutti casuali ↻</button>
+  </details>`;
+}
+function setBots(root, max, picks, taken, change) {
+  const box = root.querySelector('.botPicker');
+  if (!box) return;
+  box.hidden = !max;
+  const random = max - picks.length;
+  box.querySelector('summary span').textContent =
+    picks.length +
+    (picks.length === 1 ? ' scelto' : ' scelti') +
+    ' · ' +
+    random +
+    (random === 1 ? ' casuale' : ' casuali');
+  const clear = box.querySelector('[data-shuffle]');
+  clear.disabled = !picks.length;
+  clear.onclick = () => change([]);
+  for (const button of box.querySelectorAll('[data-bot]')) {
+    const id = +button.dataset.bot,
+      selected = picks.includes(id);
+    button.disabled = taken.includes(id) || (!selected && picks.length >= max);
+    button.setAttribute('aria-pressed', String(selected));
+    button.classList.toggle('selected', selected);
+    button.onclick = () => change(selected ? picks.filter((k) => k !== id) : [...picks, id]);
+  }
+}
 async function copy(text) {
   try {
     await navigator.clipboard.writeText(text);

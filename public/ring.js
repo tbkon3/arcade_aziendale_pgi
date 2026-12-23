@@ -54,37 +54,92 @@ function showClock(seconds) {
   Attesa.clock(seconds);
   box.classList.toggle('urgent', ticking && seconds <= 5);
   $('#seconds').textContent = (seconds ?? duration) + ' s';
-  $('#clockText').textContent = ticking ? 'Partenza automatica' : 'Il tempo parte alla prima scelta';
+  const { needed } = FormatoRissa.plan(lobby.format, lobby.people.length);
+  $('#clockText').textContent = ticking
+    ? 'Partenza automatica'
+    : needed
+      ? 'In attesa di ' + needed + (needed === 1 ? ' collega' : ' colleghi')
+      : 'Il timer parte alla prima scelta';
   $('#track').style.width = ((seconds ?? duration) / duration) * 100 + '%';
   $info.textContent = ticking ? 'Rissa · Via tra ' + seconds + ' s' : 'Rissa · Scegli il personaggio';
+}
+function rumbleSummary(m, confirmed) {
+  const f = m.format,
+    lan = m.people.length;
+  const { free, cpu, needed, total, first } = FormatoRissa.plan(f, lan);
+  const target = needed ? total + needed : total;
+  const rule =
+    f.empty === 'fill'
+      ? 'Un bot per ogni posto vuoto alla partenza.'
+      : f.empty === 'wait'
+        ? 'Il timer richiede tutti i posti LAN occupati.'
+        : 'I posti vuoti restano liberi.';
+  const intro = needed ? 'Con il minimo di giocatori' : 'Se si parte ora';
+  const wave =
+    target > f.groupSize && f.groupSize
+      ? `Entrano in ${needed ? f.groupSize : first} subito, poi fino a ${f.groupSize} ogni 4,5 s in ordine casuale.`
+      : 'Entrano tutti insieme.';
+  return `<div class="roomStats">
+    <div><b>${lan}/${f.lan}</b><span>Collegati in LAN</span></div>
+    <div><b>${free}</b><span>Posti LAN liberi</span></div>
+    <div><b>${cpu}</b><span>${f.empty === 'fill' ? 'Bot previsti' : 'Bot fissi'}</span></div>
+    <div><b>${confirmed}/${lan}</b><span>Pronti in LAN</span></div>
+    </div><p class="roomRule"><strong>${intro} · ${target} lottatori.</strong> ${wave} ${free ? rule : ''}</p>`;
 }
 function drawLobby(m) {
   const arena = m.kind === 'rumble',
     me = m.people.find((p) => p.uid === uid);
   if (!me) return;
-  const taken = arena ? m.people.filter((p) => p.uid !== uid).map((p) => p.pick) : [];
+  const taken = arena
+    ? m.people
+        .filter((p) => p.uid !== uid)
+        .map((p) => p.pick)
+        .concat(m.format.picks)
+    : [];
+  const host = arena && m.people[0].uid === uid;
+  const editingBots = $('#lobby .botPicker')?.open;
   const selected = me.pick;
   $info.textContent = m.official?.title || 'Partita libera';
-  const label = arena ? (m.waves ? 'Rissa a coppie' : 'Rissa tutti insieme') : 'Duello in rete';
+  const label = arena
+    ? 'Rissa · ' + FormatoRissa.entry(m.format.groupSize, m.format.lan + m.format.bots)
+    : 'Duello in rete';
   const confirmed = m.people.filter((p) => p.ready).length;
   $('#lobby').innerHTML =
-    `<div class="between head"><div><p class="eyebrow">${m.official ? 'Torneo · ' + esc(m.official.title) : 'Partita libera'}</p><h1>${label}</h1></div><button class="secondary" id="invite">Copia link →</button></div>
+    `<div class="between head"><div><p class="eyebrow">${m.official ? 'Torneo · ' + esc(m.official.title) : arena ? 'Tutti contro tutti · ' + (m.format.listed ? 'Visibile in LAN' : 'Solo link') : 'Partita libera'}</p><h1>${label}</h1></div><button class="secondary" id="invite" ${arena && m.format.lan === 1 ? 'hidden' : ''}>Copia link →</button></div>
  <div class="panel stack">
- <div class="between"><h3>${arena ? confirmed + ' su ' + m.people.length + ' pronti' : m.people.length + '/2 giocatori'}</h3>
- ${arena ? `<b>${m.people.length}/13 giocatori · ${13 - m.people.length} bot</b>` : m.people.length < 2 ? 'Aspetto il collega…' : 'Il duello parte appena siete pronti.'}</div>
+ ${arena ? rumbleSummary(m, confirmed) : `<div class="between"><h3>${m.people.length}/2 giocatori</h3>${m.people.length < 2 ? 'Aspetto il collega…' : 'Il duello parte appena siete pronti.'}</div>`}
  <div class="row">${m.people.map((p) => `<span class="person ${(arena ? p.ready : p.pick !== null) ? 'ok' : ''}">${p.pick !== null ? faceTag(p.pick) : '○'} ${esc(p.name)} ${p.uid === uid ? '(tu)' : ''} ${arena ? (p.ready ? '✓ Pronto' : p.pick === null ? '· In scelta' : '· Scelto') : p.pick !== null ? '✓' : ''}</span>`).join('')}</div>
  ${
    arena
-     ? `<div class="between" id="countdown"><div class="row"><h2 id="seconds"></h2><div><h3 id="clockText"></h3><span>Si parte anche senza conferma. Se non scegli, il gioco sceglie per te.</span></div></div>
+     ? `<div class="between" id="countdown"><div class="row"><h2 id="seconds"></h2><div><h3 id="clockText"></h3><span>Allo zero si parte anche senza conferma. Chi è indeciso riceve un personaggio libero.</span></div></div>
  <button class="${me.ready ? 'secondary' : 'primary'}" id="ready" ${selected === null ? 'disabled' : ''}>${me.ready ? 'Annulla conferma' : 'Pronto ✓'}</button>
  <div class="track"><div id="track"></div></div></div>`
      : ''
  }</div>
+ ${arena && m.format.bots && host ? botPicker() : ''}
+ ${arena && m.format.picks.length ? `<p class="botList"><b>Bot scelti</b> · ${m.format.picks.map((i) => esc(COLLEGHI[i].short)).join(' · ')}</p>` : ''}
  ${Attesa.html()}
  ${Attesa.stageHtml(m, me)}
  ${rosterGrid(selected, taken)}
  <p class="fine lobbyRow">${arena ? 'Segui la freccia arancione. Nei primi 4 secondi puoi muoverti al sicuro. Usa WASD o le frecce. Tieni premuto J o K per colpire. L esegue un lancio a distanza, I attiva la super, U para e Spazio ti fa scattare.' : 'A e D per spostarti, W per saltare, S per parare. J pugno, K calcio, L speciale, I ultimate, U provocazione.'} Su telefono usa la modalità orizzontale.</p>`;
   portraits($('#lobby'));
+  if (arena) {
+    for (const i of m.format.picks) {
+      const card = $('#lobby [data-pick="' + i + '"]');
+      card.classList.add('botReserved');
+      card.title = 'Riservato a un bot';
+    }
+    if (host && m.format.bots) {
+      $('#lobby .botPicker').open = !!editingBots;
+      setBots(
+        $('#lobby'),
+        m.format.bots,
+        m.format.picks,
+        m.people.map((p) => p.pick),
+        (picks) => sendPlay('bots', { picks }).catch((e) => toast(e.message)),
+      );
+    }
+  }
   Attesa.mount(selected);
   Attesa.mountStage(m, me, (stage) => sendPlay('pick', { pick: selected, stage }));
   $('#invite').onclick = () => copy(location.href);
@@ -122,6 +177,11 @@ function frameInput(a, b) {
     duelGame.f2.ctrl.poll(b);
   }
   duelGame.advance();
+}
+function rumbleInfo(m, online) {
+  const total = m.roster.length,
+    lan = m.players.length;
+  return `${total} totali · ${online}/${lan} in LAN · ${total - lan} bot · ${FormatoRissa.entry(m.format.groupSize, total)}`;
 }
 function begin(m) {
   Attesa.startMatch(m.kind === 'duel' && !watching && !m.catchup);
@@ -165,7 +225,7 @@ function begin(m) {
       .join('   VS   ');
   } else {
     rissa = new RissaView(m, watching ? null : uid);
-    $info.textContent = m.waves ? 'Rissa · Ingressi a coppie' : 'Rissa · Tutti insieme';
+    $info.textContent = rumbleInfo(m, m.players.length);
     Snd.music('fight');
   }
 }
@@ -184,7 +244,7 @@ function end(m) {
     offline: 'Vittoria per disconnessione',
     admin: 'Vittoria a tavolino',
   };
-  if (m.tid || watching) connection.close();
+  if (m.tid || watching || arena) connection.close();
   $('#spectators').hidden = true;
   view('finish');
   Snd.music('results');
@@ -197,7 +257,7 @@ function end(m) {
   $('#finish').innerHTML =
     `<section class="panel winner"><p class="eyebrow">${names[m.reason] || 'Fine partita'}</p>${faceTag(winner.pick, false, 'win')}<h1>${heading}</h1>
  <h3>${label}</h3>${m.awards ? Premi.panel(m.awards) : ''}<p>«${esc(COLLEGHI[winner.pick].lines.win)}»</p>
- ${arena ? `<div class="podium">${m.ranking.map((k, i) => `<div class="person">${i + 1}° ${faceTag(m.roster[k].pick)}${esc(m.roster[k].name)} <small>${rissa.s?.fighters[k][9] || 0} KO</small></div>`).join('')}</div>` : ''}
+ ${arena ? `<div class="podium">${m.ranking.map((k, i) => `<div class="person">${i + 1}° ${faceTag(m.roster[k].pick)}${esc(m.roster[k].name)} <small>${m.roster[k].uid ? 'LAN' : 'BOT'} · ${rissa.s?.fighters[k][9] || 0} KO</small></div>`).join('')}</div>` : ''}
  <div class="actions">${m.tid ? `<a class="primary" href="/#tornei/${m.tid}">Tabellone →</a>` : watching ? '<a class="primary" href="/#diretta">Altre dirette</a>' : '<button class="primary" id="again">Rivincita →</button>'}<a class="secondary" href="/">Arcade</a></div></section>`;
   portraits($('#finish'));
   const celebrate = () =>
@@ -215,7 +275,11 @@ function end(m) {
   if ($('#again'))
     $('#again').onclick = () => {
       view('lobby');
-      drawLobby(lobby);
+      if (arena) {
+        $('#lobby').innerHTML = '<h2 class="intro">Rientro in lobby…</h2>';
+        $('#spectators').textContent = '◉ 0 spettatori';
+        listen();
+      } else drawLobby(lobby);
     };
 }
 function listen() {
@@ -230,7 +294,7 @@ function listen() {
     }
     switch (m.type) {
       case 'audience':
-        $('#spectators').textContent = '◉ ' + m.count;
+        $('#spectators').textContent = '◉ ' + m.count + (m.count === 1 ? ' spettatore' : ' spettatori');
         break;
       case 'batch':
         for (const v of m.batch) frameInput(v & 511, v >> 9);
@@ -253,6 +317,10 @@ function listen() {
         break;
       case 'arena':
         rissa.receive(m);
+        if (m.online !== meta.online) {
+          meta.online = m.online;
+          $info.textContent = (watching ? 'IN DIRETTA · ' : '') + rumbleInfo(meta, m.online);
+        }
         break;
       case 'hold':
         hold(m.value);
@@ -432,7 +500,7 @@ function draw(now) {
   requestAnimationFrame(draw);
 }
 let lastTime = performance.now();
-$('#spectators').textContent = '◉ 0';
+$('#spectators').textContent = '◉ 0 spettatori';
 $('#spectators').onclick = () => copy(location.origin + roomUrl(room) + '&watch=1');
 $('#leave').onclick = async () => {
   if (watching) {

@@ -209,6 +209,71 @@ test('Stanze, registrazione, ruoli e storico persistente', async (t) => {
       inputs.set(f.uid, 0);
     }
   });
+  await t.test(
+    'La lobby LAN prenota i bot prima del sorteggio e attende tutti solo se richiesto',
+    () => {
+      const format = { lan: 3, bots: 3, empty: 'wait', listed: true, picks: [13], groupSize: 3 };
+      const { room } = R.create({ kind: 'rumble', format });
+      const r = R.rooms.get(room),
+        a = attach(room, users[0]),
+        b = attach(room, users[1]);
+      assert.ok(R.openRumbles().some((x) => x.id === room && x.connected === 2));
+      a.send('pick', { pick: 4 });
+      assert.equal(r.startsAt, null);
+      assert.throws(() => b.send('bots', { picks: [6] }), { status: 403 });
+      assert.throws(() => a.send('bots', { picks: [4] }));
+      assert.throws(() => b.send('pick', { pick: 13 }));
+      a.send('bots', { picks: [7, 13] });
+      const c = attach(room, users[2]);
+      assert.ok(r.startsAt);
+      assert.ok(!R.openRumbles().some((x) => x.id === room));
+      assert.throws(() => attach(room, users[3]), /completo/);
+      c.send('leave');
+      assert.equal(r.startsAt, null);
+      attach(room, users[2]);
+      R.tick(r, r.startsAt);
+      assert.equal(r.game.people.length, 6);
+      assert.deepEqual(
+        r.game.people.slice(3, 5).map((f) => f.pick),
+        [7, 13],
+      );
+      assert.equal(new Set(r.game.people.map((f) => f.pick)).size, 6);
+      const sp = new Feed();
+      R.watch(room, sp);
+      assert.equal(R.list().find((x) => x.id === room).viewers, 1);
+      b.res.emit('close');
+      assert.equal(r.game.snapshot().online, 2);
+      attach(room, users[1]);
+      assert.equal(r.game.snapshot().online, 3);
+      for (let i = 0; i < 9100 && r.status === 'play'; i++) R.tick(r, r.next);
+      assert.equal(sp.last.ranking.length, 6);
+      assert.equal(r.members.length, 0);
+      attach(room, users[0]);
+      assert.deepEqual(r.format.picks, [7, 13]);
+      assert.equal(r.members.length, 1);
+      const newHost = attach(room, users[1]);
+      r.members[0].res.emit('close');
+      newHost.send('bots', { picks: [0] });
+      assert.deepEqual(r.format.picks, [0]);
+      R.teardown(r);
+    },
+  );
+  await t.test('Rissa su invito con zero bot e posti LAN da 2 a 14', () => {
+    const { room } = R.create({
+      kind: 'rumble',
+      format: { lan: 14, bots: 0, empty: 'skip', groupSize: 0 },
+    });
+    const r = R.rooms.get(room),
+      a = attach(room, users[0]);
+    a.send('pick', { pick: 13 });
+    assert.equal(r.startsAt, null);
+    assert.ok(!R.openRumbles().some((x) => x.id === room));
+    for (let i = 1; i < 14; i++) attach(room, users[i]);
+    R.tick(r, r.startsAt);
+    assert.deepEqual(r.game.counts(), { lan: 14, bots: 0, waiting: 0, out: 0 });
+    assert.equal(new Set(r.game.people.map((f) => f.pick)).size, 14);
+    R.teardown(r);
+  });
   for (const waves of [false, true])
     await t.test(waves ? 'Ingressi a coppie' : 'Rissa simultanea', () => {
       const key = R.create({ kind: 'rumble', waves }).room;

@@ -65,6 +65,7 @@ async function request(req, res) {
           return send({
             ...S.summary(u, R.active, url.searchParams.get('id')),
             roster,
+            openRumbles: R.openRumbles(),
             live: R.list().concat(Local.list()),
           });
         if (p.startsWith('/api/watch/')) {

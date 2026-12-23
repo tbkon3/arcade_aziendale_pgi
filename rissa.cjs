@@ -1,21 +1,93 @@
 'use strict';
 const { roster } = require('./motore.cjs');
-const { shuffle } = require('./tornei.cjs');
+const { shuffle, check, integer } = require('./tornei.cjs');
+const { plan, superMove } = require('./public/formato-rissa.js');
+function validatePicks(picks, bots) {
+  check(
+    Array.isArray(picks) &&
+      picks.length <= bots &&
+      new Set(picks).size === picks.length &&
+      picks.every((i) => integer(i, 0, roster.length - 1)),
+    'Scegli un personaggio diverso per ogni bot disponibile.',
+  );
+  return [...picks];
+}
+function formatFor(b) {
+  // Le vecchie richieste senza formato prevedevano 13 posti, completati da bot.
+  if (b.format === undefined)
+    return { lan: 13, bots: 0, empty: 'fill', groupSize: b.waves ? 2 : 0, listed: false, picks: [] };
+  check(b.format && typeof b.format === 'object' && !Array.isArray(b.format), 'Formato non valido.');
+  const { lan, bots, empty, groupSize, listed = false } = b.format;
+  const max = roster.length;
+  check(
+    integer(lan, 1, max) && integer(bots, 0, max - 1) && integer(lan + bots, 2, max),
+    'Scegli almeno un posto LAN e da 2 a ' + max + ' lottatori in totale.',
+  );
+  check(
+    ['skip', 'fill', 'wait'].includes(empty) && typeof listed === 'boolean',
+    'Controlla le opzioni della lobby.',
+  );
+  check(
+    groupSize === 0 || integer(groupSize, 2, lan + bots - 1),
+    'Scegli tutti insieme o un gruppo più piccolo della rissa.',
+  );
+  return {
+    lan,
+    bots,
+    empty,
+    groupSize,
+    listed,
+    picks: validatePicks(b.format.picks === undefined ? [] : b.format.picks, bots),
+  };
+}
+
+// Distribuisce anche i gruppi piccoli su tutta la larghezza dell'arena.
+function spawn(i, size, wave) {
+  const rows = Math.ceil(size / 5);
+  const base = Math.floor(size / rows),
+    extra = size % rows;
+  let row = 0;
+  for (; row < rows; row++) {
+    const cols = base + Number(row < extra);
+    if (i < cols) {
+      const gap = cols === 1 ? 0 : Math.min(940 / (cols - 1), cols === 2 ? 720 : 390);
+      return {
+        x: 640 + (i - (cols - 1) / 2) * gap,
+        y: rows === 1 ? (wave === null ? 460 : 330 + (wave % 3) * 130) : 320 + row * (280 / (rows - 1)),
+      };
+    }
+    i -= cols;
+  }
+}
 const minmax = (v, min, max) => Math.max(min, Math.min(v, max));
 const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 2.1);
 const SHIELD = 4 * 60,
   MAX_HP = 500;
 class Rissa {
-  constructor(players, waves) {
-    const rest = shuffle(roster.map((_, i) => i).filter((i) => !players.some((p) => p.pick === i)));
+  static formatFor = formatFor;
+  static validatePicks = validatePicks;
+  constructor(players, waves, format = formatFor({ waves })) {
+    const { cpu, needed, free } = plan(format, players.length);
+    check(players.length > 0 && free >= 0 && !needed, 'Attendi i giocatori LAN necessari.');
+    const taken = new Set(players.map((p) => p.pick));
+    const chosen = format.picks;
+    check(
+      chosen.every((i) => !taken.has(i)),
+      'Personaggio già scelto da un collega.',
+    );
+    const rest = shuffle(roster.map((_, i) => i).filter((i) => !taken.has(i) && !chosen.includes(i)));
     const all = players
       .map((p) => ({ name: p.name, uid: p.uid, pick: p.pick }))
       .concat(
-        rest.slice(0, 13 - players.length).map((pick) => ({ name: roster[pick].name, pick, uid: 0 })),
+        chosen
+          .concat(rest.slice(0, cpu - chosen.length))
+          .map((pick) => ({ name: roster[pick].name, pick, uid: 0 })),
       );
     this.time = 0;
+    this.online = new Set(players.map((p) => p.uid));
     this.edge = 0;
-    this.waves = waves;
+    const batch = format.groupSize || all.length;
+    this.waves = batch < all.length;
     this.finished = false;
     this.people = all.map((p, i) => ({
       ...p,
@@ -36,6 +108,7 @@ class Rissa {
       action: '',
       t: 0,
       inv: 0,
+      protected: 0,
       dx: 0,
       dy: 0,
       enter: 0,
@@ -44,41 +117,53 @@ class Rissa {
     }));
     this.order = shuffle(this.people);
     this.order.forEach((f, i) => {
-      f.enter = waves ? Math.floor(i / 2) * 270 : 0;
-      // Tre file sfalsate lasciano spazio alla freccia personale.
-      const centre = i >= 4 && i < 9;
-      f.x = centre ? 100 + (i - 4) * 270 : 235 + (i < 4 ? i : i - 9) * 270;
-      f.y = i < 4 ? 324 : centre ? 466 : 604;
-      if (waves) {
-        f.x = i % 2 ? 1110 : 170;
-        f.y = 320 + (Math.floor(i / 2) % 3) * 130;
-      }
+      const wave = Math.floor(i / batch);
+      f.enter = wave * 270;
+      Object.assign(
+        f,
+        spawn(i % batch, Math.min(batch, all.length - wave * batch), this.waves ? wave : null),
+      );
     });
     this.events = [];
     this.serial = 0;
   }
-  event(f, type, extra = 0) {
-    this.events.push([++this.serial, type, f.i, Math.round(f.x), Math.round(f.y), extra]);
-    if (this.events.length > 15) this.events.shift();
+  event(f, type, extra = 0, ...details) {
+    this.events.push([++this.serial, type, f.i, Math.round(f.x), Math.round(f.y), extra, ...details]);
+    if (this.events.length > 32) this.events.shift();
   }
   alive(f) {
     return !f.dead && this.time >= f.enter;
   }
+  counts() {
+    const counts = { lan: 0, bots: 0, waiting: 0, out: 0 };
+    for (const f of this.people) {
+      if (f.dead) counts.out++;
+      else if (this.time < f.enter) counts.waiting++;
+      else if (f.uid) counts.lan++;
+      else counts.bots++;
+    }
+    return counts;
+  }
   hit(a, b, base, force) {
-    if (b.inv > 0 || b.dead || this.time < b.enter + SHIELD) return;
-    const guarded = b.guard && a.action !== 'ult';
-    const power = Math.round(base * (a.uid ? 1 : 0.82) * (guarded ? 0.15 : 1));
+    const ultimate = a.action === 'ult';
+    // La super attraversa una parata e la tregua dei colpi normali.
+    // Scudo d'ingresso, scatto e recupero dopo una super restano validi.
+    if ((ultimate ? b.protected : b.inv) > 0 || b.dead || this.time < b.enter + SHIELD) return;
+    const guarded = b.guard && !ultimate;
+    const power = Math.round(base * (a.uid ? 1 : ultimate ? 0.72 : 0.82) * (guarded ? 0.15 : 1));
     b.hp = Math.max(0, b.hp - power);
     b.mp = Math.min(100, b.mp + Math.ceil(power * 0.29));
     b.v = Math.sign(b.x - a.x || a.dir) * force * (guarded ? 0.35 : 1);
     b.stun = guarded ? 2 : 6;
     if (!guarded) {
       b.inv = 25;
+      if (ultimate) b.protected = b.inv;
       b.action = 'hit';
       b.t = 7;
     }
     if (a.action !== 'ult') a.mp = Math.min(100, a.mp + Math.ceil(power * 0.52));
-    this.event(b, guarded ? 'block' : 'hit', power);
+    if (ultimate) this.event(b, 'hit', power, a.i);
+    else this.event(b, guarded ? 'block' : 'hit', power);
     if (b.hp <= 0) this.out(b, a);
   }
   out(b, a) {
@@ -119,7 +204,7 @@ class Rissa {
         f.think = time + SHIELD + 18 + Math.floor(Math.random() * 40);
         this.event(f, 'in');
       }
-      for (const k of ['t', 'wait', 'dash', 'inv', 'stun', 'buffer']) if (f[k] > 0) f[k]--;
+      for (const k of ['t', 'wait', 'dash', 'inv', 'protected', 'stun', 'buffer']) if (f[k] > 0) f[k]--;
       if (!f.t) f.action = '';
     }
     for (const f of active) {
@@ -157,6 +242,7 @@ class Rissa {
         if (mask & 512 && !f.dash) {
           f.dash = 65;
           f.inv = Math.max(f.inv, 17);
+          f.protected = Math.max(f.protected, 17);
           f.v = f.dir * 24;
           this.event(f, 'dash');
         }
@@ -200,7 +286,7 @@ class Rissa {
         punch: [21, 132, 48, 25, 5],
         kick: [32, 159, 52, 36, 10],
         special: [56, 310 + roster[f.pick].stats.gittata * 16, 52, 39, 12],
-        ult: [50, 225, 112, 78, 20],
+        ult: [50, superMove.radius, superMove.radius / superMove.depth, superMove.close, 20],
       }[type];
       f.buffer = 0;
       if (!dx && human) {
@@ -214,14 +300,19 @@ class Rissa {
       f.wait = length;
       if (type === 'ult') {
         f.mp = 0;
-        f.inv = 25;
+        f.protected = f.inv = 25;
       }
       this.event(f, type, f.dir);
       for (const o of near) {
-        if (
-          type === 'ult'
-            ? dist(f, o) <= range
-            : Math.abs(o.y - f.y) < width && (o.x - f.x) * f.dir >= -13 && Math.abs(o.x - f.x) <= range
+        if (type === 'ult') {
+          const d = Math.hypot(f.x - o.x, (f.y - o.y) * superMove.depth);
+          if (d > range) continue;
+          const falloff = Math.max(0, d - superMove.core) / (range - superMove.core);
+          this.hit(f, o, damage - (damage - superMove.edge) * falloff, force);
+        } else if (
+          Math.abs(o.y - f.y) < width &&
+          (o.x - f.x) * f.dir >= -13 &&
+          Math.abs(o.x - f.x) <= range
         )
           this.hit(f, o, damage, force);
       }
@@ -237,6 +328,8 @@ class Rissa {
   }
   snapshot() {
     return {
+      counts: this.counts(),
+      online: this.online.size,
       time: this.time,
       maxHp: MAX_HP,
       shield: SHIELD,

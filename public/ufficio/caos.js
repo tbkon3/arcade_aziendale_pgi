@@ -241,7 +241,8 @@ const Caos = (() => {
     if (age < 28) {
       const k = reduced ? 1 : Math.min(1, 0.27 + age / 16);
       c.beginPath();
-      c.ellipse(e.x, e.y, 225 * k, (225 * k) / 2.1, 0, 0, TAU);
+      const { radius, depth } = FormatoRissa.superMove;
+      c.ellipse(e.x, e.y, radius * k, (radius * k) / depth, 0, 0, TAU);
       c.globalAlpha = 0.88 * (1 - age / 28);
       c.lineWidth = 7;
       c.strokeStyle = gold;

@@ -18,7 +18,16 @@ Dopo la registrazione puoi modificare nome e avatar in **Profilo**. Le ultime 25
 
 - **Contro il PC** permette di scegliere entrambi i lottatori e la difficoltà.
 - **Sfida un collega** propone la stessa tastiera oppure un duello in rete. Per la rete copia il link della stanza. La scelta del ritratto conferma il giocatore. Quando entrambi hanno scelto parte la sfida.
-- **Rissa in ufficio** ammette fino a 13 giocatori. Condividi il link prima di scegliere se vuoi lasciare ai colleghi il tempo di entrare. La prima scelta di un personaggio avvia un conto alla rovescia di **15 secondi** per tutta la stanza, salvo modifiche dell’admin. **Pronto** comunica agli altri che hai deciso. Cambiare personaggio toglie la conferma. Nessuna conferma anticipa o rinvia la partenza. Chi entra dopo vede i secondi rimasti. A zero si parte automaticamente e chi non ha scelto riceve un personaggio libero a caso. I bot completano i posti vuoti. Si può entrare tutti insieme oppure a coppie ogni 4,5 secondi, in ordine casuale. Il tredicesimo entra da solo.
+- **Rissa in ufficio** è un tutti contro tutti per 2–14 lottatori. Ogni collega usa il proprio dispositivo. Puoi aprire la stanza dalla home LAN o condividerne il link prima di scegliere il personaggio.
+
+### Configurare una rissa
+
+1. **Posti LAN** indica il massimo di persone, te incluso. Imposta i **Bot fissi** da aggiungere. Apri **Scegli i bot** e tocca i ritratti da riservare. Puoi anche lasciarli tutti casuali. Chi guida la lobby può cambiare i bot prima del via. Il server sorteggia i restanti tra i personaggi liberi, senza doppioni.
+2. Con 5 posti LAN e 3 bot, se arrivano solo 3 persone, **Gioca con chi c’è** avvia una rissa da 6. **Riempi i posti vuoti** porta i bot a 5 per arrivare a 8. **Aspetta tutti** rinvia il timer finché non arrivano gli altri 2 colleghi.
+3. **Ingresso sul ring** fa entrare tutti subito o a ondate ogni 4,5 secondi in ordine casuale. Con ondate da 2 entrano due avversari alla volta. Ognuno combatte per sé.
+4. La prima scelta di un collega avvia il conto alla rovescia di **15 secondi** quando ci sono abbastanza partecipanti. Se scendete sotto il minimo, il timer si azzera. **Pronto** comunica la tua scelta senza anticipare il via. Allo zero chi non ha scelto riceve un personaggio libero.
+
+In alto leggi i partecipanti totali, i colleghi connessi sul totale partito e il numero di bot. **Sul ring** conta i lottatori in campo, divisi fra umani e bot. Gli altri sono in attesa di entrare o eliminati. Gli spettatori hanno un contatore separato.
 - **Dirette** elenca le partite in rete in corso. Usa **Guarda** o copia un link da spettatore. Lo spettatore può entrare anche a metà, senza occupare un posto. Durante la partita il contatore in alto copia il link della diretta. Per trasmettere un allenamento o un duello sulla stessa tastiera premi **Trasmetti**. Il server distribuisce gli input del gioco, senza webcam, microfono o cattura dello schermo. Non viene creato un archivio video.
 
 Le partite libere restano disponibili durante tutti i tornei. Ogni profilo può occupare un posto di gioco in rete alla volta. Se arriva un incontro mentre ti alleni, un avviso ti rimanda a Tornei. Il server non spedisce messaggi esterni.
@@ -39,7 +48,7 @@ In **Admin** scegli la regola per PC, tastiera condivisa, duello in rete, rissa 
 - In alternativa puoi usare solo la prima scelta, le arene personali, un’arena fissa o un sorteggio che esaurisce tutte le 14 ambientazioni prima di ripetersi.
 - Con **Salsa Dolce**, usa I per il velociraptor e S + I per il muletto. Per il secondo giocatore usa 4 oppure ↓ + 4. In palestra il muletto è sul tasto O.
 - Con **MY8**, completa tre incontri come giocatore in rete o come giocatore 1 in allenamento. Cambia tra cuffie e cappello in Profilo. Gli allenamenti sono comunicati dal browser e servono solo per il costume. Puoi provare subito entrambi gli aspetti in palestra.
-- In rissa entrano fino a 13 lottatori scelti fra 14. Le super sono visibili anche in diretta agli spettatori.
+- In rissa entrano fino a 14 lottatori. Le super sono visibili anche in diretta agli spettatori.
 
 ### Voci
 
@@ -66,13 +75,15 @@ Prova J → J → K → L. M controlla l'audio. P mette in pausa le partite libe
 
 ### Impostare il timer della rissa
 
-In **Admin → Modifica attesa** scegli da 1 a 120 secondi e premi **Salva attesa**. Il valore viene salvato in SQLite e vale per entrambe le risse, comprese le stanze già aperte prima della prima scelta. I conti alla rovescia in corso mantengono la loro scadenza. Anche la rivincita usa il valore aggiornato.
+In **Admin → Modifica attesa** scegli da 1 a 120 secondi e premi **Salva attesa**. Il valore viene salvato in SQLite e vale per tutte le risse, comprese le stanze già aperte prima della prima scelta. I conti alla rovescia in corso mantengono la loro scadenza. Anche la rivincita usa il valore aggiornato.
 
 ### Come orientarti nella rissa
 
-Segui la freccia arancione **SEI TU** e il cerchio sotto i piedi. Il ritratto in alto mostra il tuo lottatore, la vita e la carica della super. Se entri a coppie, **ENTRI QUI** anticipa la tua posizione negli ultimi 3 secondi di attesa. A ogni ingresso hai **4 secondi di scudo**. Puoi muoverti e scattare, ma i colpi si attivano solo al termine della protezione.
+Segui la freccia arancione **SEI TU** e il cerchio sotto i piedi. Il ritratto in alto mostra il tuo lottatore, la vita e la carica della super. Se entri a ondate, **ENTRI QUI** anticipa la tua posizione negli ultimi 3 secondi di attesa. A ogni ingresso hai **4 secondi di scudo**. Puoi muoverti e scattare, ma i colpi si attivano solo al termine della protezione.
 
 Muoviti con WASD o le frecce. Tieni premuto J o K per ripetere pugni o calci. Se lasci i tasti di direzione orizzontale, il personaggio si gira verso un bersaglio a portata. L esegue un lancio a distanza, I colpisce ad area con la super carica, U para e la barra spaziatrice fa scattare. Su touch puoi tenere premuti i pulsanti. Ogni KO restituisce fino a 50 punti vita su 500. Dopo 75 secondi l'area si restringe. Vince chi resta in piedi. A 150 secondi contano la vita e poi i KO.
+
+Con la barra piena, **I** colpisce anche dietro e nelle corsie vicine. L’ellisse mostra la zona colpita. La super infligge 160 danni da vicino e scende fino a 100 al bordo. Per i bot i valori sono 115 e 72. Il numero sopra ogni bersaglio mostra la potenza del colpo. La parata e il breve recupero da un pugno non fermano la super. Restano efficaci lo scudo iniziale, lo scatto e la breve protezione dopo una super.
 
 ## Organizzare un torneo
 

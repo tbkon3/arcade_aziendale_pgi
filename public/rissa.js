@@ -62,7 +62,7 @@ class RissaView {
     this.s = m;
     this.snapshots.push(m);
     if (this.snapshots.length > 6) this.snapshots.shift();
-    for (const [id, type, i, x, y, v] of m.events) {
+    for (const [id, type, i, x, y, v, attacker] of m.events) {
       if (id <= this.last) continue;
       this.last = id;
       if (type === 'out') {
@@ -89,7 +89,8 @@ class RissaView {
         }
         continue;
       }
-      if (!['in', 'kick', 'punch'].includes(type)) this.effects.push({ i, x, y, type, v, life: 15 });
+      if (!['in', 'kick', 'punch'].includes(type))
+        this.effects.push({ i, x, y, type, v, attacker, life: attacker === undefined ? 15 : 38 });
     }
     // Se si entra da spettatore a mossa iniziata, o la coda eventi è già scorsa,
     // recupera solo le super ancora attive, senza riprodurre audio o danni passati.
@@ -104,18 +105,22 @@ class RissaView {
   drawHud(c, s, focus) {
     const me = s.fighters[this.self],
       who = this.roster[this.self];
-    const left = s.fighters.filter((a) => !a[8]).length;
+    const { lan, bots, waiting, out } = s.counts;
     const sec = Math.ceil((9000 - s.time) / 60);
     rect(c, 0, 0, W, 84, ink);
     label(c, Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'), 1200, 43, 42, cream);
     line(c, 1124, 17, 1124, 67, '#555555');
-    label(c, left + ' IN GIOCO', 1016, 43, 30, cream);
+    label(c, lan + bots + ' SUL RING', 875, 26, 28, cream, 'center', 174);
+    note(c, lan + ' LAN + ' + bots + ' BOT', 875, 58, 18, cyan, 'center', 172);
+    line(c, 977, 13, 977, 71, '#555555');
+    note(c, waiting + ' IN ATTESA', 1051, 27, 17, cream, 'center', 133);
+    note(c, out + (out === 1 ? ' ELIMINATO' : ' ELIMINATI'), 1051, 57, 17, '#cccccc', 'center', 133);
     if (me) {
       const ch = this.costumes[this.self];
       disc(c, 50, 42, 34, gold);
       drawPortraitHead(c, ch, 50, 46, 22 / ch.look.headR, false, 'normal', 6);
-      note(c, 'TU', 104, 24, 17, gold, 'left');
-      label(c, ch.short, 104, 53, 28, cream, 'left', 180);
+      note(c, 'TU', 104, 22, 17, gold, 'left');
+      label(c, ch.short, 104, 51, 26, cream, 'left', 180);
       note(c, 'VITA', 318, 28, 17, cream, 'left');
       note(c, 'SUPER', 318, 56, 17, cyan, 'left');
       rect(c, 387, 19, 318, 18, '#51352c', 5);
@@ -132,7 +137,7 @@ class RissaView {
       rect(c, 387, 49, (318 * me[4]) / 100, 14, me[4] === 100 ? gold : cyan, 4);
       note(c, Math.ceil(100 * clamp(me[3] / s.maxHp, 0, 1)) + '%', 719, 28, 17, cream, 'left');
       note(c, me[4] === 100 ? 'OK' : me[4] + '%', 719, 55, 17, cyan, 'left');
-      label(c, me[9] + ' KO', 848, 43, 30, gold);
+      label(c, me[9] + ' KO', 155, 22, 17, gold, 'left', 82);
     } else label(c, 'RISSA IN UFFICIO', 26, 43, 36, gold, 'left');
     let message = '',
       tint = gold;
@@ -324,11 +329,23 @@ class RissaView {
       if (mine) marker = [x, top];
       else if (!focus) {
         const full = f.uid || this.self === -1 || me?.[8];
-        const w = full ? 95 : 58;
+        const w = full ? 112 : 48;
         const yy = top - 9;
         if (full) {
           rect(c, x - w / 2, yy - 22, w, 25, ink, 5);
-          note(c, f.name, x, yy - 10, 15, f.uid ? cyan : cream, 'center', w - 8);
+          note(
+            c,
+            f.uid ? f.name : 'BOT · ' + f.name,
+            x,
+            yy - 10,
+            15,
+            f.uid ? cyan : cream,
+            'center',
+            w - 8,
+          );
+        } else {
+          rect(c, x - 21, yy - 20, 42, 21, ink, 4);
+          note(c, 'BOT', x, yy - 10, 14, cream);
         }
         if (full || hp < s.maxHp) {
           rect(c, x - w / 2, yy, w, 9, ink, 4);
@@ -353,6 +370,14 @@ class RissaView {
       if (e.type === 'reward') festeggiaKO(c, e, COLLEGHI[this.roster[e.i].pick]);
       else if (e.type === 'hit' || e.type === 'out' || e.type === 'block') {
         const ko = e.type === 'out';
+        if (e.attacker !== undefined) {
+          const mine = this.self === e.attacker;
+          const py = y - 56 - (reduced ? 0 : (38 - e.life) * 1.3);
+          const color = mine ? gold : this.self === e.i ? '#ff6655' : cream;
+          comicText(c, '−' + e.v, x, py, mine ? 43 : 32, color, { lw: 5 });
+          c.restore();
+          continue;
+        }
         if (!ko && e.i !== this.self) {
           burstPath(c, x, y, 12, 6);
           fs(c, e.type === 'block' ? cyan : cream, 1);

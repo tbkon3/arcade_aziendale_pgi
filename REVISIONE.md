@@ -5,7 +5,7 @@
 - I duelli condividono la simulazione tra browser e server. I test confrontano i danni delle 15 super invertendo i lati. Il riquadro di MY8 rilegge soltanto fotogrammi del gioco. Non usa fotocamere o registrazioni esterne.
 - Ogni stanza conserva le scelte e la regola iniziale. Il seed dello scenario è separato dagli eventi di combattimento. Le prove controllano l’ordine dei giocatori, le rivincite, gli spettatori e il riavvio del database.
 - L’impostazione di MY8 è personale. Gli allenamenti sono dichiarati dal client e possono sbloccare solo il costume. I risultati ufficiali rimangono a carico del server.
-- Le arene e i personaggi sono 14. La rissa mantiene 13 posti e completa il gruppo con avversari estratti senza duplicati. Una prova in Chrome con giocatore e spettatore ha verificato l’ordine delle super nella stessa stanza.
+- Le arene e i personaggi sono 14. La rissa ha da 2 a 14 posti e consente di combinare bot scelti e casuali senza duplicati. Una prova in Chrome con giocatore e spettatore ha verificato l’ordine delle super nella stessa stanza.
 
 ## Premiazioni e impostazioni
 
@@ -14,7 +14,12 @@
 - Un solo componente gestisce la celebrazione del vincitore e la premiazione finale. Rispetta la preferenza di movimento ridotto del dispositivo. Chiudere o rivedere la scena non invia risultati al server.
 - Le prove nel browser hanno incluso la rissa completa con spettatore, la conclusione anticipata di una sfida in rete, la finale con utenti sul tabellone, la riapertura del podio e il cambio del timer. Nelle prove dei duelli locali la fase finale è stata accelerata per controllare la schermata di vittoria in entrambe le modalità.
 
-## Aggiornamento della rissa
+## Rissa in LAN
+
+- Verificati la selezione mista, i conflitti di scelta, il cambio di host e i posti liberi. In Chrome sono entrati tre giocatori, tre bot e uno spettatore con due ondate da tre. I contatori sono stati verificati anche dopo un’uscita.
+- Le prove del motore coprono tutte le dimensioni delle ondate e i danni delle 14 super davanti, dietro e nelle corsie vicine. La protezione da una super dura 25 aggiornamenti. I normali colpi ricevuti non rendono più immuni alla super.
+
+## Prove precedenti della rissa a 13
 
 - Il server usa un orologio monotono e avvia il conto alla prima selezione. Il valore predefinito è 15 secondi. La conferma è individuale. Solo una stanza rimasta vuota perde il timer. Allo scadere il server assegna i personaggi mancanti senza duplicati. I duelli e i tornei mantengono le proprie regole.
 - Il server verifica lo scudo all'ingresso anche per le ondate tardive, riduce la frequenza e il danno degli attacchi dei bot e limita a due i bot che scelgono contemporaneamente lo stesso bersaglio. Un breve intervallo dopo un colpo pieno impedisce di accumulare altri danni immediati.

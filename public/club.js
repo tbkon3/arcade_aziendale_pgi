@@ -65,7 +65,7 @@ function liveRows(list) {
           title = duel ? players.map((p) => esc(p.name)).join('  VS  ') : r.label;
         const desc = duel
           ? esc(r.label) + ' · ' + r.score.join(' – ')
-          : r.remaining + ' in gioco · ' + players.length + ' colleghi';
+          : `${r.counts.lan + r.counts.bots} sul ring (${r.counts.lan} LAN + ${r.counts.bots} bot) · ${r.counts.waiting} in attesa · ${r.counts.out} eliminati · ${r.connected}/${players.length} collegati`;
         return `<article class="event"><div class="lineup">${players
           .slice(0, 3)
           .map((p, i) => faceTag(p.pick, i === 1))
@@ -77,13 +77,29 @@ function liveRows(list) {
     '</div>'
   );
 }
+function rumbles() {
+  if (!data.openRumbles.length) return '';
+  return (
+    '<h2 class="section">Risse aperte in LAN</h2><div class="stack">' +
+    data.openRumbles
+      .map((r) => {
+        const f = r.format,
+          { free, cpu } = FormatoRissa.plan(f, r.connected);
+        return `<article class="panel between rumbleRow"><div><p class="eyebrow">${r.seconds === null ? 'Iscrizioni aperte' : 'Via tra circa ' + r.seconds + ' s'}</p>
+    <h3>Stanza di ${esc(r.host)}</h3><p>${r.connected}/${f.lan} in LAN · ${cpu} bot${f.empty === 'fill' ? ' se si parte ora' : ''} · ${FormatoRissa.entry(f.groupSize, f.lan + f.bots)}</p></div>
+    ${joinLink(r.id, 'Entra · ' + free + (free === 1 ? ' posto libero' : ' posti liberi'))}</article>`;
+      })
+      .join('') +
+    '</div>'
+  );
+}
 function home() {
   return `${playing()}<section class="between intro"><div><p class="eyebrow">Bentornato nel ring, ${esc(data.me.name)}</p><h1>Partita libera</h1></div><div class="actions"><a class="chip" href="/ufficio/anteprime.html">I ${COLLEGHI.length} lottatori</a><a class="chip" href="/ufficio/mosse.html">Palestra</a>${cmd('Comandi', 'help')}${cmd('Effetti', 'motion')}</div></section>
  <div class="modes">
  <a class="tile" href="/partita.html?mode=cpu" style="--tint:#f97316">${tag('1 giocatore')}<div class="art">${faceTag(0)}</div><div class="cap"><h2>Contro il PC</h2><i class="arrow">→</i><p>Scegli il rivale e uno dei tre livelli di difficoltà.</p></div></a>
  <button class="tile" data-action="vs" style="--tint:#222222">${tag('1 contro 1')}<div class="art pair">${faceTag(4, false, 'attack')}${faceTag(12, true, 'attack')}<strong>VS</strong></div><div class="cap"><h2>Sfida un collega</h2><i class="arrow">→</i><p>Stessa tastiera oppure un link per giocare in rete.</p></div></button>
- <button class="tile" data-action="rumble" style="--tint:#ff9149">${tag('Fino a ' + COLLEGHI.length + ' giocatori')}<div class="art trio">${faceTag(7)}${faceTag(2, true)}${faceTag(6, false, 'attack')}</div><div class="cap"><h2>Rissa in ufficio</h2><i class="arrow">→</i><p>Tutti contro tutti. L’ultimo in piedi conquista l’ufficio.</p></div></button>
- </div>${data.live.length ? '<div class="section between"><h2>In diretta</h2><a href="#diretta" class="link">Tutte le dirette →</a></div>' + liveRows(data.live.slice(0, 2)) : ''}<div class="between section"><h2>Tornei in ufficio</h2><a href="#tornei" class="link">Tutti i tornei →</a></div>${events(data.events.filter((t) => !['done', 'cancel'].includes(t.phase)).slice(0, 3))}`;
+ <button class="tile" data-action="rumble" style="--tint:#ff9149">${tag('Fino a ' + COLLEGHI.length + ' sul ring')}<div class="art trio">${faceTag(7)}${faceTag(2, true)}${faceTag(6, false, 'attack')}</div><div class="cap"><h2>Rissa in ufficio</h2><i class="arrow">→</i><p>Scegli posti LAN, bot e ingressi. Vince l’ultimo in piedi.</p></div></button>
+ </div>${rumbles()}${data.live.length ? '<div class="section between"><h2>In diretta</h2><a href="#diretta" class="link">Tutte le dirette →</a></div>' + liveRows(data.live.slice(0, 2)) : ''}<div class="between section"><h2>Tornei in ufficio</h2><a href="#tornei" class="link">Tutti i tornei →</a></div>${events(data.events.filter((t) => !['done', 'cancel'].includes(t.phase)).slice(0, 3))}`;
 }
 function history() {
   const { me: m, totals: t, history: h } = data;
@@ -95,7 +111,7 @@ function history() {
 function listPage(admin) {
   const ended = (t) => ['done', 'cancel'].includes(t.phase);
   return `<div class="intro between"><h1>${admin ? 'Amministrazione' : 'Tornei'}</h1>${data.me.admin ? cmd('+ Crea torneo', 'create', 'primary') : ''}</div>
- ${admin ? `<div class="panel between"><div><h3>Codice invito</h3><p>${data.users.length} profili registrati. Condividi il codice solo con i colleghi.</p><details><summary>Mostra il codice</summary><code>${esc(data.invite)}</code> ${cmd('Copia', 'copyInvite')}</details></div>${cmd('Cambia codice', 'invite', 'secondary')}</div><div class="panel between"><div><h3>Attesa della rissa · ${data.rumbleWait} s</h3><p>Il timer parte alla prima scelta. Vale per entrambe le modalità.</p></div>${cmd('Modifica attesa', 'rumbleWait', 'secondary')}</div>` : playing()}
+ ${admin ? `<div class="panel between"><div><h3>Codice invito</h3><p>${data.users.length} profili registrati. Condividi il codice solo con i colleghi.</p><details><summary>Mostra il codice</summary><code>${esc(data.invite)}</code> ${cmd('Copia', 'copyInvite')}</details></div>${cmd('Cambia codice', 'invite', 'secondary')}</div><div class="panel between"><div><h3>Attesa della rissa · ${data.rumbleWait} s</h3><p>Il timer parte alla prima scelta, raggiunto il minimo di giocatori LAN.</p></div>${cmd('Modifica attesa', 'rumbleWait', 'secondary')}</div>` : playing()}
  ${admin ? `<div class="panel between"><div><h3>Scenari</h3><p>Assegna uno sfondo fisso o lascia la scelta ai giocatori. Puoi usare regole diverse per ogni torneo.</p></div>${cmd('Configura scenari', 'stageRules', 'secondary')}</div>` : ''}
  <h2 class="section">In programma e in corso</h2>${events(data.events.filter((t) => !ended(t)))}
  ${data.events.some(ended) ? '<h2 class="section">Archivio</h2>' + events(data.events.filter(ended)) : ''}`;
@@ -288,6 +304,106 @@ function edit(t) {
     });
   };
 }
+function configureRumble() {
+  const max = COLLEGHI.length;
+  const options = (min, max, selected) =>
+    Array.from(
+      { length: max - min + 1 },
+      (_, i) =>
+        `<option value="${min + i}" ${min + i === selected ? 'selected' : ''}>${min + i}</option>`,
+    ).join('');
+  const d = modal(`<form id="rumbleForm">
+    <div><p class="eyebrow">Tutti contro tutti</p><h2>Rissa in ufficio</h2>
+    <p class="fine">Ogni collega entra dal proprio dispositivo. Vince l’ultimo in piedi.</p></div>
+    <div class="rumbleFields">
+    <label>Posti LAN, te incluso<select name="lan">${options(1, max, 6)}</select></label>
+    <label>Bot fissi<select name="bots">${options(0, max - 1, 2)}</select></label>
+    </div>
+    ${botPicker()}
+    <label>Se mancano colleghi<select name="empty">
+      <option value="skip">Gioca con chi c’è</option>
+      <option value="wait">Aspetta tutti i posti LAN</option>
+      <option value="fill">Riempi i posti vuoti con altri bot</option>
+    </select></label>
+    <label>Ingresso sul ring<select name="groupSize"></select></label>
+    <div class="formatPreview" aria-live="polite"></div>
+    <label class="showRoom"><input type="checkbox" name="listed" checked> Mostra la stanza agli iscritti nella home LAN</label>
+    <div><p class="fine" id="inviteMode"></p><p class="formError" role="alert"></p></div>
+    <button class="primary" type="submit">Crea la stanza →</button></form>`);
+  const form = d.querySelector('form');
+  const { lan, bots, empty, groupSize, listed } = form.elements;
+  let picks = [];
+  function chooseBots(list) {
+    picks = list;
+    setBots(form, +bots.value, picks, [], chooseBots);
+  }
+  function refreshPlan(event) {
+    if (+lan.value + +bots.value > max) {
+      if (event?.target === bots) lan.value = max - Number(bots.value);
+      else bots.value = max - Number(lan.value);
+    }
+    const seats = +lan.value,
+      cpu = +bots.value,
+      total = seats + cpu;
+    chooseBots(picks.slice(0, cpu));
+    const batch = +groupSize.value;
+    groupSize.innerHTML =
+      '<option value="0">Tutti insieme</option>' +
+      Array.from(
+        { length: Math.max(0, total - 2) },
+        (_, i) =>
+          `<option value="${i + 2}" ${i + 2 === batch ? 'selected' : ''}>Ondate da ${i + 2} ogni 4,5 s</option>`,
+      ).join('');
+    empty.disabled = seats === 1;
+    const summary =
+      total < 2
+        ? 'Serve almeno un avversario. Aggiungi un bot o un posto LAN.'
+        : seats === 1
+          ? 'Giochi tu contro i bot.'
+          : empty.value === 'wait'
+            ? 'Il timer aspetta tutti i ' + seats + ' giocatori LAN.'
+            : empty.value === 'fill'
+              ? 'Ogni posto LAN vuoto alla partenza diventa un bot.'
+              : 'Entrano solo i presenti' + (cpu ? ' e i bot scelti.' : '. Servono almeno 2 colleghi.');
+    form.querySelector('.formatPreview').innerHTML =
+      `<div class="between"><strong>${seats} LAN + ${cpu} bot</strong><b>${total} / ${max} posti</b></div>
+      <div class="seatStrip" aria-hidden="true">${Array.from({ length: max }, (_, i) => '<i class="' + (i < seats ? 'human' : i < total ? 'cpu' : '') + '"></i>').join('')}</div>
+      <p>${summary}${+groupSize.value ? ' Le ondate sono casuali. Ognuno gioca per sé.' : ''}</p>`;
+    form.querySelector('#inviteMode').textContent =
+      (listed.checked && seats > 1
+        ? 'Si entra dalla home o dal link. '
+        : seats > 1
+          ? 'Si entra solo dal link. '
+          : '') +
+      'Timer di ' +
+      data.rumbleWait +
+      ' s alla prima scelta, appena ci sono abbastanza giocatori.';
+    listed.parentElement.hidden = seats === 1;
+    form.querySelector('[type=submit]').disabled = total < 2;
+  }
+  form.onchange = refreshPlan;
+  refreshPlan();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const button = form.querySelector('[type=submit]');
+    button.disabled = true;
+    const format = {
+      lan: +lan.value,
+      bots: +bots.value,
+      empty: empty.value,
+      groupSize: +groupSize.value,
+      listed: listed.checked && +lan.value > 1,
+      picks,
+    };
+    try {
+      const result = await api('new', { kind: 'rumble', format });
+      location.href = roomUrl(result.room);
+    } catch (err) {
+      form.querySelector('.formError').textContent = err.message;
+      button.disabled = false;
+    }
+  };
+}
 async function manage(b) {
   try {
     const result = await api('manage', b);
@@ -334,20 +450,13 @@ document.addEventListener('click', async (e) => {
         );
         break;
       case 'rumble':
-        modal(
-          `<div class="stack"><h2>Rissa in ufficio</h2>${option('waves', 'Ingressi a coppie', 'Una nuova coppia sul ring ogni 4,5 secondi, in ordine casuale.')}${option('all', 'Tutti insieme', COLLEGHI.length + ' lottatori sul ring dopo il conto alla rovescia.')}<p class="fine">Scegli il personaggio e invita i colleghi. I bot completano la rissa. Si parte ${data.rumbleWait} s dopo la prima scelta, anche se qualcuno è indeciso. All’ingresso segui la freccia arancione e muoviti per 4 secondi al sicuro. Ogni KO restituisce 50 punti vita. Dopo 75 secondi l’arena si restringe.</p></div>`,
-        );
+        configureRumble();
         break;
       case 'local':
         location.href = '/partita.html?mode=local';
         break;
-      case 'net':
-      case 'waves':
-      case 'all': {
-        const result = await api('new', {
-          kind: action === 'net' ? 'duel' : 'rumble',
-          waves: action === 'waves',
-        });
+      case 'net': {
+        const result = await api('new', { kind: 'duel' });
         location.href = roomUrl(result.room);
         break;
       }
@@ -356,7 +465,7 @@ document.addEventListener('click', async (e) => {
         break;
       case 'help':
         modal(
-          `<div class="stack"><h2>Comandi</h2><p><b>Scenari</b> · Prima di confermare il personaggio, premi I o tocca la miniatura per scegliere lo scenario. In rete usa il menu della lobby. L’amministratore può impostare uno scenario per tutti.</p><p><b>Duello</b> · A e D per spostarti, W per saltare, S per parare. J pugno, K calcio, L speciale, I ultimate a barra piena, U provocazione. Prova J → J → K → L. Con Salsa Dolce premi I per il velociraptor o giù + I per il muletto.</p><p><b>Secondo giocatore sullo stesso PC</b> · Frecce e tasti 1–5, anche sul tastierino.</p><p><b>Rissa</b> · WASD o frecce per muoverti. Tieni J o K per colpire più volte, L esegue un lancio a distanza, I attiva la super, U para e Spazio ti fa scattare.</p><p>Su schermi touch usa i tasti virtuali in orizzontale. M per l’audio. P per mettere in pausa i duelli liberi.</p></div>`,
+          `<div class="stack"><h2>Comandi</h2><p><b>Scenari</b> · Prima di confermare il personaggio, premi I o tocca la miniatura per scegliere lo scenario. In rete usa il menu della lobby. L’amministratore può impostare uno scenario per tutti.</p><p><b>Duello</b> · A e D per spostarti, W per saltare, S per parare. J pugno, K calcio, L speciale, I ultimate a barra piena, U provocazione. Prova J → J → K → L. Con Salsa Dolce premi I per il velociraptor o giù + I per il muletto.</p><p><b>Secondo giocatore sullo stesso PC</b> · Frecce e tasti 1–5, anche sul tastierino.</p><p><b>Rissa</b> · WASD o frecce per muoverti. Tieni J o K per colpire più volte, L esegue un lancio a distanza, U para e Spazio ti fa scattare. A barra piena, I colpisce tutto intorno, anche dietro. Infligge ${FormatoRissa.superMove.close} danni da vicino e ${FormatoRissa.superMove.edge} al bordo. Schiva con Spazio.</p><p>Su schermi touch usa i tasti virtuali in orizzontale. M per l’audio. P per mettere in pausa i duelli liberi.</p></div>`,
         );
         break;
       case 'logout':
