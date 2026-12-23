@@ -379,59 +379,144 @@ const Palco = (() => {
   });
 
   // La pedana segue i nove colpi. Le frecce salgono ai lati delle spalle.
-  function arrow(c, x, y, a, col, p) {
+  // Miniatura della videochiamata, sempre dritta anche per il giocatore a destra.
+  function minuto(c, x, y, age, target, scale = 1) {
+    const calm = Movimento.calm,
+      t = calm ? 71 : age,
+      progress = clamp((t - 8) / 70, 0, 1);
+    const minutes = 540 + Math.round(899 * progress);
+    const time =
+      String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
     c.save();
     c.translate(x, y);
-    c.rotate(a);
-    c.scale(p, p);
-    tile(c, 'M-24 0 L0 -24 L24 0 H10 V22 H-10 V0Z', col, black, 4);
-    pen(c, 'M-13 -2 L0 -15 L13 -2', white, 3);
-    c.restore();
-  }
-  const dance = insert((c, t, tick) => {
-    const colors = [orange, cyan, pink, '#ffcb36'];
-    const beat = Math.floor(t / 9);
-    const angles = [-Math.PI / 2, Math.PI, 0, Math.PI / 2];
-    tile(c, 'M-140 15 L-91 -30 H91 L140 15 V27 H-140Z', metal(c, 9, 24), black, 3);
-    tile(c, 'M-140 15 L-91 -30 H91 L140 15Z', '#262534', black, 3);
-    for (let j = 0; j < 4; j++) {
-      const x = (j - 1.5) * 55;
-      const active = beat % 4 === j;
+    const m = c.getTransform();
+    if (m.a * m.d < m.b * m.c) c.scale(-1, 1);
+    const anim = calm ? 1 : easeOutBack(Math.min(1, (t + 2) / 12)) * clamp((108 - t) / 15, 0, 1);
+    c.scale(scale * anim, scale * anim);
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    // Il calendario perde una pagina a ogni colpo.
+    for (let i = 0; i < 8; i++) {
+      const u = (t - i * 9) / 32;
+      if (u <= 0 || u >= 1 || calm) continue;
       c.save();
-      c.translate(x, -5);
-      c.transform(1, 0, x / 150, 0.64, 0, 0);
-      box(c, -26, -29, 52, 55, active ? white : '#5d6474', 4, 2);
-      arrow(c, 0, 0, angles[j], colors[j], active ? 1 : 0.8);
+      const side = i % 2 ? -1 : 1;
+      c.translate(side * (137 + 113 * u), -38 - 66 * sin(u * Math.PI) + 75 * u);
+      c.rotate(side * u * 3);
+      box(c, -25, -28, 50, 56, white, 4, 3);
+      box(c, -24, -27, 48, 13, '#fa5345', 3);
+      text(c, String(i + 9) + ':00', 0, 5, 16, black, 44);
       c.restore();
     }
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 3; i++) {
-        const idx = 2 * i + (side > 0 ? 1 : 0);
-        const u = (t / 42 + i / 3 + (side > 0 ? 1 / 6 : 0)) % 1;
-        const x = side * (109 + 12 * sin(u * Math.PI));
-        const y = -52 - u * 231;
+    box(c, -200, -104, 400, 225, '#1c1729', 20, 6);
+    box(c, -198, -107, 396, 219, '#fcf8f2', 17, 5);
+    box(c, -192, -101, 384, 44, '#292744', 12);
+    disk(c, -167, -79, 7, t % 28 < 20 || calm ? '#fe594c' : white);
+    text(
+      c,
+      target
+        ? voceSuper(
+            COLLEGHI.find((v) => v.id === 'mutinelli'),
+            target,
+          ).toUpperCase()
+        : 'NESSUNA RISPOSTA',
+      7,
+      -78,
+      26,
+      white,
+      306,
+    );
+    // Finestra video e barba bianca che cresce durante le ore di attesa.
+    box(c, -187, -50, 182, 151, '#91c7de', 10, 3);
+    c.save();
+    c.beginPath();
+    c.roundRect(-185, -48, 178, 147, 8);
+    c.clip();
+    for (let j = 0; j < 4; j++) box(c, -181 + j * 48, -48, 28, 149, '#ffffff25');
+    if (target) {
+      const size = 51 / target.look.headR;
+      const bob = calm ? 0 : 3 * sin(t * 0.31);
+      disk(c, -96, 118, 66, target.look.body, 4);
+      drawPortraitHead(c, target, -96, 9 + bob, size, false, t < 23 ? 'normal' : 'hurt', t);
+      if (progress > 0.2) {
         c.save();
-        c.globalAlpha *= Math.min(1, 5 * (1 - u), 5 * u);
-        arrow(c, x, y, angles[idx % 4], colors[idx % 4], 0.67 + 0.34 * u);
+        c.translate(-96, 34 + bob);
+        c.scale(1, clamp((progress - 0.2) * 1.6, 0.02, 1.22));
+        c.beginPath();
+        c.moveTo(-44, -6);
+        c.quadraticCurveTo(-55, 18, -32, 37);
+        c.lineTo(-34, 29);
+        c.quadraticCurveTo(-23, 56, 1, 59);
+        c.lineTo(1, 51);
+        c.quadraticCurveTo(22, 51, 33, 27);
+        c.lineTo(35, 35);
+        c.quadraticCurveTo(53, 12, 43, -6);
+        c.quadraticCurveTo(0, 27, -44, -6);
+        c.closePath();
+        fs(c, '#e1e6f4', 3);
+        for (const d of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(0, 5);
+          c.quadraticCurveTo(d * 15, -8, d * 33, 12);
+          c.quadraticCurveTo(d * 12, 18, 0, 9);
+          fs(c, white, 2);
+          c.beginPath();
+          c.moveTo(d * 18, 23);
+          c.quadraticCurveTo(d * 19, 30, d * 9, 38);
+          c.strokeStyle = '#a1adc4';
+          c.lineWidth = 3;
+          c.stroke();
+        }
         c.restore();
       }
+    } else {
+      text(c, '?', -96, 14, 100, white, 98);
     }
-    if (tick >= 79) {
-      const u = Movimento.calm ? 0.72 : clamp((t - 79) / 16, 0, 1);
-      for (let j = 0; j < 16; j++) {
-        const a = (j * TAU) / 16;
-        starPath(
-          c,
-          cos(a) * (57 + u * 85),
-          -130 + sin(a) * (78 + u * 88),
-          7 + (j % 3) * 4,
-          0.45,
-          5,
-          a + u * 2,
-        );
-        fs(c, colors[(j + beat) % 4], 2.2);
-      }
+    c.restore();
+    // Sveglia analogica, lancette sincronizzate con il display.
+    c.save();
+    c.translate(95, 4);
+    c.rotate(calm ? 0 : 0.095 * sin(t * 0.93));
+    for (const d of [-1, 1]) {
+      disk(c, 32 * d, -29, 13, orange, 3);
+      box(c, 24 * d - 4, 29, 8, 15, black, 3);
     }
-  });
-  return { caster, larsen, dj, dance };
+    disk(c, 0, 0, 42, orange, 4);
+    disk(c, 0, 0, 36, white, 2);
+    for (let i = 0; i < 12; i++) disk(c, 30 * sin((i * TAU) / 12), 30 * cos((i * TAU) / 12), 2, black);
+    for (const [a, r] of [
+      [(minutes * TAU) / 60, 26],
+      [(minutes * TAU) / 720, 17],
+    ]) {
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(r * sin(a), -r * cos(a));
+      c.lineWidth = 4;
+      c.strokeStyle = black;
+      c.stroke();
+    }
+    disk(c, 0, 0, 4, '#de3124');
+    c.restore();
+    box(c, 6, 51, 181, 50, black, 8);
+    text(c, time, 97, 77, 43, progress === 1 ? '#ff7850' : '#ffce61', 152);
+    const notices = ['AL VOLO', 'TI GIRO UN FILE', 'MI SENTI?', 'ULTIMA COSA…', 'ANCORA UNA!'];
+    for (let j = 0; j < 2; j++) {
+      const step = Math.floor(t / 15) - j;
+      if (step < 1 || t > 84) continue;
+      const dir = j ? 1 : -1;
+      c.save();
+      c.translate(dir * (206 - (calm ? 0 : 18 * Math.exp(-(t % 15) / 3))), j ? 12 : 85);
+      c.rotate(dir * 0.13);
+      box(c, -80, -19, 160, 38, j ? '#fde561' : '#ff812e', 7, 3);
+      text(c, notices[(step - 1) % 5], 0, 1, 20, black, 146);
+      c.restore();
+    }
+    if (t >= 81) {
+      c.rotate(-0.07);
+      box(c, -119, 72, 238, 51, '#d63338', 10, 4);
+      text(c, target ? 'TEMPO SCADUTO!' : 'HA RIATTACCATO!', 0, 98, 27, white, 210);
+    }
+    c.restore();
+  }
+  return { caster, larsen, dj, minuto };
 })();

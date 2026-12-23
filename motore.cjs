@@ -8,6 +8,7 @@ const lib = [
   'js/fx',
   'js/fighter',
   'ufficio/colleghi',
+  'ufficio/minuto',
   'ufficio/ufficio-mosse',
   'ufficio/ufficio-main',
 ];

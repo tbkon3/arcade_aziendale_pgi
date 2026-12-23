@@ -45,16 +45,21 @@ class RissaView {
     });
   }
   // Nell'ordine degli eventi della rissa, il primo bersaglio segue subito la super.
-  // Se si è mancato il colpo, la regia riprende soltanto Miotto.
+  // Si usa il primo impatto confermato dall'arbitro, mai un avversario sotto scudo.
   superEvent(i, x, y, dir, age, id) {
     const actor = COLLEGHI[this.roster[i].pick];
     const effect = Caos.start(i, x, y, dir, actor, age);
-    if (actor.id === 'miotto' && id !== undefined) {
-      const hit = this.s.events.find(([n, type]) => n === id + 1 && type === 'hit');
-      if (hit) effect.target = COLLEGHI[this.roster[hit[2]].pick];
+    if (['miotto', 'mutinelli'].includes(actor.id) && id !== undefined) {
+      const hit = this.s.events.find(
+        (event) => event[0] === id + 1 && event[1] === 'hit' && event[6] === i,
+      );
+      if (hit) {
+        effect.targetIndex = hit[2];
+        effect.target = COLLEGHI[this.roster[hit[2]].pick];
+      }
     }
     this.effects.push(effect);
-    return actor;
+    return effect;
   }
   receive(m) {
     const recover = !this.s || m.events[0]?.[0] > this.last + 1;
@@ -82,10 +87,16 @@ class RissaView {
         }
       } else if (type === 'hit' && i === this.self) Snd.sfx('kick');
       else if (type === 'ult') {
-        const actor = this.superEvent(i, x, y, v, 0, id);
+        const effect = this.superEvent(i, x, y, v, 0, id),
+          actor = effect.ch;
         Snd.sfx('ultStart');
-        if (i === this.self) {
-          Snd.say(actor.lines.ult, { actor });
+        if (
+          i === this.self ||
+          (actor.id === 'mutinelli' && (this.self < 0 || this.self === effect.targetIndex))
+        ) {
+          Snd.say(actor.id === 'cassano' ? actor.lines.win : voceSuper(actor, effect.target, true), {
+            actor,
+          });
         }
         continue;
       }
@@ -265,9 +276,7 @@ class RissaView {
     for (const e of supers) {
       const alive = !s.fighters[e.i][8];
       if (alive && e.ch.id === 'olivari') continue;
-      const dancer = alive && e.ch.id === 'mutinelli' && items.find((item) => item.i === e.i);
-      if (dancer) Caos.draw(c, e, busy, dancer.x, dancer.y);
-      else Caos.draw(c, e, busy);
+      Caos.draw(c, e, busy);
     }
     let marker;
     for (const { a, i, x, y } of items) {

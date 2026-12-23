@@ -177,6 +177,7 @@ class FightScene {
     this.trauma = Math.min(1, this.trauma + a);
   }
   startRound() {
+    this.voceFinale = null;
     this.props = [];
     this.fx = new FX();
     this.phase = 'intro';
@@ -198,8 +199,9 @@ class FightScene {
   startCine(f) {
     this.cine = { f, t: 0, dur: 80 };
     Snd.sfx('ultStart');
-    Snd.say(f.ch.lines.ult, { actor: f.ch });
-    f.say(f.ch.lines.ult, 150);
+    const line = voceSuper(f.ch, this.opponentOf(f).ch, f.raptor);
+    Snd.say(line, { actor: f.ch });
+    f.say(line, f.ch.id === 'mutinelli' ? 30 : 150);
     this.stage.cheer(1);
     this.stage.ooh = 80;
   }
@@ -266,7 +268,16 @@ class FightScene {
     this.fx.spark(cx, cy, heavy ? '#f97316' : '#fff0db', heavy ? 18 : 10, heavy ? 13 : 9);
     this.fx.ring(cx, cy, heavy ? '#f97316' : '#ffffff', 8, heavy ? 80 : 46, heavy ? 16 : 11);
     if (heavy || m.isUlt) this.fx.stars(cx, cy, heavy ? 6 : 2);
-    if (m.word)
+    if (m.isUlt && m.office === 'salsa' && m.word) {
+      this.fx.text(m.word, W / 2, 215, {
+        size: 41,
+        color: m.wcol,
+        life: 52,
+        screen: true,
+        rise: 0,
+        rot: -0.035,
+      });
+    } else if (m.word)
       this.fx.text(m.word, cx, cy - 65, {
         size: Math.min(53, 710 / m.word.length),
         color: m.wcol || '#f97316',
@@ -299,7 +310,7 @@ class FightScene {
     Snd.sfx('ko');
     Snd.say('K.O.!');
     // Il timbro di Rega atterra sotto la scritta di fine round.
-    const bilancio = byUlt && att.ch.id === 'rega';
+    const bilancio = byUlt && ['rega', 'mutinelli'].includes(att.ch.id);
     this.fx.text(byUlt ? 'LICENZIATO!' : 'KO!', W / 2, bilancio ? 255 : H / 2 - 60, {
       size: bilancio ? 78 : byUlt ? 118 : 170,
       color: '#ff3b30',
@@ -515,7 +526,8 @@ class FightScene {
             rise: 0,
             rot: -0.03,
           });
-          if (!this.demo) Snd.say(w ? w.ch.name + ' vince!' : 'Pareggio!');
+          if (!this.demo && (!w || this.voceFinale !== w))
+            Snd.say(w ? w.ch.name + ' vince!' : 'Pareggio!');
         }
         if (this.phaseT > 123) {
           if (f1.wins >= 2 || f2.wins >= 2) {
@@ -713,7 +725,7 @@ class FightScene {
     drawBubble(ctx, {
       x: left ? 335 : 945,
       y: 627,
-      bubble: { text: f.bubble?.text || f.ch.lines.ult, t },
+      bubble: { text: f.bubble?.text || voceSuper(f.ch, this.opponentOf(f).ch, f.raptor), t },
     });
     ctx.restore();
   }

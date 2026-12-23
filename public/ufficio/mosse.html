@@ -2,7 +2,7 @@
 <html lang="it">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="/logo-progaming.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vendicatori d'ufficio: palestra delle mosse</title>
     <style>
@@ -103,6 +103,10 @@
         }
       }
       #stage {
+        position: sticky;
+        top: 8px;
+        align-self: start;
+        z-index: 1;
         display: block;
         width: 100%;
         aspect-ratio: 16 / 9;
@@ -118,6 +122,11 @@
         padding: 12px;
         box-shadow: 0 8px 0 #090909;
         align-self: start;
+      }
+      @media (max-width: 1000px) {
+        #stage {
+          position: static;
+        }
       }
       #info .nm {
         font:
@@ -214,6 +223,21 @@
         font-size: 13px;
         padding: 0 20px 26px;
       }
+      #callTarget:not([hidden]) {
+        display: grid;
+        gap: 4px;
+        padding: 8px 0;
+        font-weight: bold;
+      }
+      #target {
+        padding: 8px;
+        border: 2px solid #f97316;
+        border-radius: 6px;
+        color: #101010;
+        background: white;
+        font: inherit;
+        width: 100%;
+      }
     </style>
   </head>
   <body>
@@ -236,6 +260,10 @@
       ></canvas>
       <aside>
         <div id="info"></div>
+        <label id="callTarget" hidden
+          >Chi chiama Barbara?
+          <select id="target"></select>
+        </label>
         <button id="listen" type="button" class="mv">
           <span class="k">▶</span
           ><span class="t"
@@ -259,6 +287,7 @@
     <script src="fondali.js"></script>
     <script src="effetti.js"></script>
     <script src="palco.js"></script>
+    <script src="minuto.js"></script>
     <script src="fiera.js"></script>
     <script src="mosse.js"></script>
   </body>

@@ -440,7 +440,7 @@ function officeAction(f, o, g, ultimate) {
     }
     if (ultimate && id === 'mutinelli' && opt.heavy) {
       o.stamp = 60;
-      o.seal = 'CHIUSO!';
+      o.seal = '23:59';
     }
     return true;
   }
@@ -1135,46 +1135,6 @@ function officeAction(f, o, g, ultimate) {
         return t > 180;
       },
     },
-    mutinelli: {
-      pose: null,
-      update(t) {
-        if (t === 1)
-          fob({
-            layer: 'under',
-            life: 110,
-            draw(c, o) {
-              Palco.dance(c, clamp(D.x, 170, W - 170), GROUND, o.t);
-            },
-          });
-        F.noGrav = true;
-        F.vx = 0;
-        if (t % 9 === 0 && t <= 81) {
-          const i = t / 9,
-            last = i === 9;
-          ghost();
-          F.x = D.x + (i % 2 ? -95 : 95) * sc();
-          F.y = GROUND;
-          F.face = Math.sign(D.x - F.x) || 1;
-          this.anim = last ? 'kick' : i % 2 ? 'punch' : 'kick';
-          S.fx.spark(F.x, F.y - 100, '#ffd23a', 8, 8);
-          sfx('electric');
-          hit(
-            last ? 80 : 22,
-            last
-              ? { heavy: true, word: 'PASSO PERFETTO!', wcol: '#ffd23a', launch: 14, kb: 10 }
-              : { word: i % 3 ? false : undefined },
-          );
-        }
-        if (t > 95) {
-          F.noGrav = false;
-          return true;
-        }
-      },
-      poseFn(t, P) {
-        applyPose(P, ANIMS[this.anim || 'punch'].a);
-        return true;
-      },
-    },
     cianciosi: {
       pose: null,
       melee: true,
@@ -1618,7 +1578,11 @@ function officeAction(f, o, g, ultimate) {
     },
   };
 
-  const u = ultimate ? Object.create(ULT[ch().id]) : SPEC[ch().id]();
+  const u = !ultimate
+    ? SPEC[ch().id]()
+    : ch().id === 'mutinelli'
+      ? minutino({ F, D, sc, ghost, hit, sfx, fob, fx: S.fx, target: o.ch })
+      : Object.create(ULT[ch().id]);
   return {
     u,
     update: (t) => u.update(t),
@@ -1656,7 +1620,20 @@ COLLEGHI.forEach((c, i) => {
       f.action = officeAction(f, o, g, true);
     },
     update(f, o, g, t) {
-      return f.action.update(t);
+      const done = f.action.update(t);
+      // Al secondo KO la battuta parte già dal podio. Al primo lasciamola
+      // finire senza sovrapporre l'annuncio dell'arbitro.
+      if (
+        done &&
+        ['cassano', 'mutinelli'].includes(f.ch.id) &&
+        f.hp > 0 &&
+        (g.phase === 'fight' || (g.phase === 'ko' && g.winner === f && !f.wins))
+      ) {
+        f.say(f.ch.lines.win, 150);
+        Snd.say(f.ch.lines.win, { actor: f.ch });
+        if (g.phase === 'ko') g.voceFinale = f;
+      }
+      return done;
     },
   };
 });

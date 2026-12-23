@@ -35,3 +35,43 @@ test('Salsa può partire in parata e scegliere il muletto a parità di danni', (
     assert.equal(fork.hp, bike.hp);
   }
 });
+
+test('La battuta di fine super ha spazio al primo KO e resta al podio al secondo', () => {
+  for (const id of [1, 4])
+    for (const wins of [0, 1]) {
+      const g = duel(id, 12, 17);
+      g.phase = 'fight';
+      g.f1.x = 270;
+      g.f2.x = 900;
+      g.f1.meter = 100;
+      g.f1.wins = wins;
+      g.f2.hp = 10;
+      for (let i = 0; i < 800 && g.phase !== 'roundEnd'; i++) step(g, i === 2 ? 128 : 0, 0);
+      assert.equal(g.phase, 'roundEnd');
+      assert.equal(g.f1.wins, wins + 1);
+      assert.equal(g.voceFinale === g.f1, !wins);
+      assert.equal(g.f1.bubble.text, g.f1.ch.lines.win);
+    }
+});
+
+test('Il minutino mantiene nove colpi agli angoli, senza lasciare Barbara sospesa', () => {
+  for (const right of [true, false]) {
+    const g = duel(right ? 12 : 4, right ? 4 : 12, 73);
+    g.phase = 'fight';
+    const attacker = right ? g.f2 : g.f1,
+      target = right ? g.f1 : g.f2;
+    attacker.x = 640;
+    target.x = right ? 61 : 1219;
+    attacker.meter = 100;
+    for (let i = 0; i < 380; i++) {
+      const m = i === 2 ? 128 : 0;
+      step(g, right ? 0 : m, right ? m : 0);
+      assert.ok(attacker.x > 0 && attacker.x < 1280 && Number.isFinite(attacker.y));
+    }
+    assert.equal(attacker.stats.maxCombo, 9);
+    assert.equal(target.hp, 744);
+    assert.equal(attacker.noGrav, false);
+    assert.equal(attacker.grounded, true);
+    assert.equal(g.props.length, 0);
+  }
+});

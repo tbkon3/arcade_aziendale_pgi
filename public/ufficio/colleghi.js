@@ -1652,15 +1652,15 @@ const COLLEGHI = [
     short: 'MUTI-KICK',
     who: 'Mutinelli',
     role: 'Key account',
-    nick: 'La regina del passo rotante',
+    nick: 'La regina del minutino',
     color: '#2b63d6',
     color2: '#d72631',
-    bio: 'Conta fino a otto. Al nove scopri che il tutorial di ballo era anche un corso di kickboxing.',
+    bio: 'Ti chiede un minuto alle nove. Quando esci è mezzanotte e ti serve un rasoio.',
     stats: { forza: 4, velocita: 4, gittata: 2 },
     specialName: 'Calcio Rotante',
     specialDesc: 'Scatto in avanti con calcio girato (il calcio più forte del gioco)',
-    ultName: 'BALLA SE CI RIESCI!',
-    ultDesc: 'Pedana accesa, nove colpi a tempo. Chi perde il ritmo finisce in platea.',
+    ultName: 'HAI UN MINUTO?',
+    ultDesc: 'Una call lampo, nove colpi e quindici ore di straordinari. Chiude con un calcio rotante.',
     look: look({
       thigh: 29,
       shin: 29,
@@ -2180,6 +2180,30 @@ const COLLEGHI = [
   }),
 ];
 // ---------- nomi delle mosse base e battute ----------
+// L'ordine di visualizzazione è indipendente dagli ID numerici salvati in SQLite e nei replay.
+const ordineLottatori = COLLEGHI.map((_, i) => i).sort(
+  (a, b) => Number(COLLEGHI[a].id === 'olivari') - Number(COLLEGHI[b].id === 'olivari'),
+);
+const nomiRing = Object.freeze({
+  schmid: 'Daniel',
+  cassano: 'Maurizio',
+  lescio: 'Elisa',
+  licitra: 'Andrea',
+  mutinelli: 'Barbara',
+  cianciosi: 'Edoardo',
+  razzari: 'Luca',
+  salsa: 'Gianni',
+  papa: 'Naila',
+  baldo: 'Genny',
+  milanovski: 'Stefan',
+  rega: 'Pierluigi',
+  olivari: 'Marcus',
+  miotto: 'Daniele',
+});
+function voceSuper(actor, target, raptor = false) {
+  if (actor.id === 'mutinelli' && nomiRing[target?.id]) return nomiRing[target.id] + ', hai un minuto?';
+  return raptor && actor.id === 'salsa' ? actor.lines.raptor : actor.lines.ult;
+}
 const BATTUTE = {
   miotto: {
     pick: 'Pronti sulla due. Vai con le botte!',
@@ -2203,7 +2227,7 @@ const BATTUTE = {
     k: 'Calcio di bilancio',
     taunt: 'Questa spesa non è approvata.',
     ult: 'Spending review!',
-    win: 'In attivo, come sempre.',
+    win: 'Budget azzerato, come sempre.',
   },
   lescio: {
     pick: 'Una call veloce. Porta la cena!',
@@ -2225,9 +2249,9 @@ const BATTUTE = {
     pick: 'Il primo calcio è in omaggio!',
     p: 'Jab da ring',
     k: 'Low kick',
-    taunt: 'Ti faccio vedere i passi?',
-    ult: 'Balla se ci riesci!',
-    win: 'E questo era il riscaldamento!',
+    taunt: 'Ti rubo un secondo!',
+    ult: 'Hai un minuto?',
+    win: 'Visto? Un attimo!',
   },
   cianciosi: {
     pick: 'Entra in campo... il sottoscritto!',
@@ -2251,6 +2275,7 @@ const BATTUTE = {
     k: 'Calcio al bancale',
     taunt: 'Il pacco è partito.',
     ult: 'Largo! Consegna al volo!',
+    raptor: 'CONSEGNA VELOCIRAPTOR!',
     win: 'Consegnato. Firma qui.',
   },
   papa: {

@@ -7,7 +7,7 @@ const Fondali = (() => {
     'Caveau dei risparmi',
     'Call senza fine',
     'Colosseo delle slide',
-    'Lounge dell’evento',
+    'Ufficio del minutino',
     'Arena degli esport',
     'Missione in orario',
     'Deposito dei dolci',
@@ -459,57 +459,106 @@ const Fondali = (() => {
     };
   }
 
-  function lounge(c) {
-    box(c, 0, 0, 1280, 520, grad(c, 0, 450, '#221b36', '#92324a', '#f0b88d'));
-    for (let i = 0; i < 32; i++) box(c, i * 42, 0, 28, 511, i % 2 ? '#16081824' : '#ffffff09');
-    for (let x = 0; x < 1280; x += 65) {
-      const h = 120 + 49 * abs(sin(x * 0.005));
-      line(c, x, 0, x, h, black, 2);
-      dot(c, x, h, 7, '#fffada');
-      glow(c, x, h, 30, '#ffb045');
+  function ufficioMinuti(c) {
+    // Skyline all'ora di uscita, neon accesi e due scrivanie con nascondiglio.
+    city(c, '#38619d', '#ffae72', ['#7e7b9b', '#515878', '#343955']);
+    dot(c, 1032, 208, 47, '#ffe9a4');
+    glow(c, 1032, 208, 89, '#ffb35a');
+    for (let i = 0; i < 9; i++) {
+      const x = i * 157;
+      poly(c, '#f1ffff20', x, 92, x + 55, 92, x - 55, 445, x - 110, 445);
+      box(c, x, 0, 10, 461, '#2c344c');
+      box(c, x + 10, 0, 3, 461, '#a9bace');
     }
-    box(c, 360, 182, 560, 317, '#222235', 16, 6);
-    for (let x = 388; x < 920; x += 38) dot(c, x, 198, 6, '#ffe7a7');
-    box(c, 384, 215, 512, 260, '#c95956', 6);
-    for (let j = 0; j < 4; j++)
-      for (let i = 0; i < 5; i++)
-        type(c, (i + j) % 2 ? 'PGI' : 'PLAY', 434 + i * 102, 259 + j * 58, 24, '#ffe6c3');
-    strip(c, 'BALLA SE CI RIESCI!', 640, 200, 234, black, white, 28);
-    for (const x of [165, 1115]) {
-      at(c, x, 300, 0.95, x > 640 ? -0.11 : 0.11, () => {
-        line(c, 0, -174, 0, -64, black, 20);
-        box(c, -64, -77, 128, 157, white, 12, 4);
-        box(c, -51, -61, 102, 108, '#e3dceb', 8);
-        dot(c, 0, -27, 22, '#77415b');
-        dot(c, 0, 28, 36, '#77415b', 0, 21);
-        type(c, 'STAFF', 0, 63, 20, black);
-        box(c, -14, -92, 28, 24, black, 6, 2);
-      });
+    for (const y of [145, 362, 449]) box(c, 0, y, 1280, 11, '#292d42');
+    for (const x of [126, 952]) {
+      line(c, x + 94, 0, x + 94, 139, black, 4);
+      box(c, x, 134, 188, 12, '#293249', 5, 3);
+      box(c, x + 6, 143, 176, 7, '#fff6bc', 3);
+      poly(c, '#fff9c41e', x + 6, 150, x + 180, 150, x + 256, 358, x - 70, 358);
     }
-    floorTiles(c, '#723349', '#da7982', yellow, false);
-    poly(c, '#bc364b', 412, 527, 860, 527, 1208, 720, 72, 720);
+    box(c, 462, 92, 356, 364, '#343148', 5, 5);
+    for (let x = 473; x < 814; x += 20) box(c, x, 98, 8, 355, '#46445a');
+    box(c, 489, 162, 302, 183, black, 11, 4);
+    box(c, 498, 171, 284, 165, '#24253e', 8);
+    strip(c, 'SALA  •  UN ATTIMO', 640, 192, 246, orange, black, 24);
+    for (let j = 0; j < 4; j++) {
+      const x = 41 + j * 33;
+      box(c, x, 329, 28, 95 + j * 6, ['#e86836', white, '#404a68', '#ffb54b'][j], 3, 3);
+      dot(c, x + 14, 349, 5, black);
+    }
+    box(c, 0, 457, 1280, 57, '#635977');
+    floorTiles(c, '#a4a8ba', '#f3d9b4', orange);
     return (c, t, p) => {
-      const u = t % 212;
-      for (let i = 0; i < 3; i++)
-        p.actor(i, 510 + i * 129, 464, 0.72, 'party', i === 2 ? -1 : 1, t * 0.128 + i * 0.35);
-      box(c, 405, 464, 470, 40, black, 4);
-      for (let i = 0; i < 8; i++) {
-        const col = [rose, orange, yellow, mint][(i + floor(t / 24)) % 4];
-        box(c, 410 + i * 58, 471, 53, 24, col, 5);
+      const u = t % 320;
+      const ring = u > 95 && u < 235;
+      const minutes = 540 + Math.floor(899 * min(1, u / 230));
+      const time =
+        String(floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+      type(c, time, 640, 249, 65, '#ffb665');
+      type(
+        c,
+        u < 96 ? 'DURATA PREVISTA   1 MIN' : u < 235 ? 'CALL IN CORSO' : 'DOMANI STESSA ORA?',
+        640,
+        305,
+        21,
+        white,
+        262,
+      );
+      for (let j = 0; j < 2; j++) {
+        const s = j ? 1 : -1,
+          x = 640 + s * 407,
+          v = u - j * 13;
+        const panic = min(1, max(0, (v - 97) / 15), max(0, (254 - v) / 30));
+        const bob = sin(t * 0.084 + j);
+        c.save();
+        c.beginPath();
+        c.rect(x - 176, 150, 352, 251);
+        c.clip();
+        p.actor(
+          j,
+          x + s * (24 - 81 * panic),
+          431 + 114 * panic,
+          0.84,
+          panic > 0.1 ? 'panic' : 'wave',
+          -s,
+        );
+        c.restore();
+        // Il piano copre i colleghi quando squilla il telefono.
+        box(c, x - 176, 409, 352, 97, '#4c465a', 6, 4);
+        box(c, x - 158, 427, 316, 68, '#655d70', 4);
+        for (let n = 0; n < 3; n++) box(c, x - 150, 434 + n * 16, 116, 6, '#4c465a', 2);
+        poly(c, '#fce5b5', x - 170, 390, x + 170, 390, x + 189, 410, x - 189, 410);
+        box(c, x - 190, 406, 380, 16, '#ae6945', 4, 4);
+        const mx = x + s * 101;
+        box(c, mx - 6, 367, 12, 32, '#242339');
+        box(c, mx - 61, 309, 122, 75, '#29273f', 7, 3);
+        box(c, mx - 55, 315, 110, 60, '#4d5977', 4);
+        for (let k = 0; k < 4; k++)
+          box(
+            c,
+            mx - 46,
+            323 + k * 12,
+            32 + ((k * 17 + floor(t / 9)) % 60),
+            5,
+            k === 0 ? '#ff8b38' : '#a9c5e0',
+            2,
+          );
+        at(c, x - s * 99, 388, 1, ring ? 0.17 * sin(t * 0.71 + j) : 0, () => {
+          box(c, -33, -9, 66, 23, '#d95131', 6, 3);
+          box(c, -36, -20, 72, 17, '#ff7835', 9, 3);
+          for (const d of [-1, 1]) box(c, d * 26 - 10, -21, 20, 24, '#ff793d', 6, 3);
+          if (ring) type(c, 'DRIIIN!', 0, -41 + bob * 3, 22, '#fffbd8');
+        });
       }
-      const x = -60 + 1400 * min(1, max(0, (u - 60) / 110));
-      p.actor(3, x, 479, 0.78, 'run', 1, t * 0.16);
-      if (u > 108 && u < 161) {
-        at(c, 865, 269, 0.88, -0.2, () => strip(c, 'CHI È?!', 0, 0, 159, yellow, black, 26));
-      } else if (u > 166) type(c, '' + (3 - floor((u - 166) / 16)), 640, 255, 42, white);
-      for (let i = 0; i < 6; i++) {
-        const x = 75 + i * 226;
-        box(c, x - 4, 442, 8, 66, yellow, 2);
-        dot(c, x, 442, 9, yellow, 2);
-        if (i !== 5 && i !== 2) path(c, 'M' + x + ' 451 q112 64 226 0', null, '#6d2434', 8);
+      if (u > 91 && u < 263) {
+        const x = 1370 - (1500 * (u - 91)) / 172;
+        p.actor(2, x, 504, 0.72, 'run', -1, t * 0.24);
+        if (u > 131 && u < 194) strip(c, 'SONO IN PAUSA!', x, 317, 169, '#fff5cf', black, 20);
       }
     };
   }
+
   function gaming(c, top, bottom) {
     box(c, 0, 0, 1280, 520, grad(c, 0, 502, top, bottom));
     for (let i = 0; i < 4; i++) {
@@ -1148,7 +1197,7 @@ const Fondali = (() => {
     vault,
     calls,
     colosseum,
-    lounge,
+    ufficioMinuti,
     esports,
     mission,
     cakes,

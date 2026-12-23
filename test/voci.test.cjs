@@ -23,6 +23,28 @@ test('Tutti i 14 lottatori e gli annunci hanno clip locali', () => {
     has('ref', ch.name + ' vince!');
   }
   has('lescio', 'Hai un minuto?');
+  has('salsa', 'CONSEGNA VELOCIRAPTOR!');
+  const barbara = voices.mutinelli.lines;
+  for (const name of [
+    'Daniel',
+    'Maurizio',
+    'Elisa',
+    'Andrea',
+    'Barbara',
+    'Edoardo',
+    'Luca',
+    'Gianni',
+    'Naila',
+    'Genny',
+    'Stefan',
+    'Pierluigi',
+    'Marcus',
+    'Daniele',
+  ]) {
+    has('mutinelli', name + ', hai un minuto?');
+  }
+  assert.ok(barbara['Visto? Un attimo!']);
+  assert.ok(voices.cassano.lines['Budget azzerato, come sempre.']);
   for (const line of [
     'Sberla!',
     'K.O.!',
@@ -36,8 +58,62 @@ test('Tutti i 14 lottatori e gli annunci hanno clip locali', () => {
     'Round cinque',
   ])
     has('ref', line);
-  assert.equal(unique.size, 81);
+  assert.equal(unique.size, 96);
 });
+
+test('La chiamata pronuncia il nome del rivale anche nel duello speculare, per entrambi i lati', () => {
+  const names = [
+    'Daniel',
+    'Maurizio',
+    'Elisa',
+    'Andrea',
+    'Barbara',
+    'Edoardo',
+    'Luca',
+    'Gianni',
+    'Naila',
+    'Genny',
+    'Stefan',
+    'Pierluigi',
+    'Marcus',
+    'Daniele',
+  ];
+  for (const [i, name] of names.entries()) {
+    for (const right of [false, true]) {
+      const g = duel(right ? i : 4, right ? 4 : i, 100);
+      const f = right ? g.f2 : g.f1;
+      g.startCine(f);
+      assert.equal(f.bubble.text, name + ', hai un minuto?');
+    }
+  }
+});
+
+test('Il muletto conserva la propria battuta e il velociraptor ha un annuncio dedicato', () => {
+  const g = duel(7, 1, 1);
+  for (const ride of [true, false, true]) {
+    g.f1.raptor = ride;
+    g.startCine(g.f1);
+    assert.equal(g.f1.bubble.text, ride ? 'CONSEGNA VELOCIRAPTOR!' : 'Largo! Consegna al volo!');
+  }
+});
+test('In rissa Barbara nomina il primo bersaglio effettivo, anche se ha indice zero', () => {
+  const actors = Array.from({ length: 14 }, (_, i) => duel(i, 0, 1).f1.ch);
+  const script = fs.readFileSync(path.join(__dirname, '../public/rissa.js'), 'utf8');
+  const view = new Function('COLLEGHI', 'Caos', script + '\nreturn RissaView')(actors, {
+    start: () => ({}),
+  });
+  const roster = [{ pick: 12 }, { pick: 4 }, { pick: 6 }];
+  const first = (events, id = 1) =>
+    view.prototype.superEvent.call({ roster, effects: [], s: { events } }, 1, 400, 300, 1, 0, id);
+  const event = [1, 'ult', 1, 400, 300, 1];
+  const hit = [2, 'hit', 0, 330, 300, 160, 1];
+  assert.equal(first([event, hit, [3, 'hit', 2, 530, 300, 160, 1]]).target.id, 'olivari');
+  assert.equal(first([event]).target, undefined);
+  assert.equal(first([event, [2, 'hit', 2, 580, 300, 21]]).target, undefined);
+  assert.equal(first([event, [2, 'hit', 0, 320, 300, 160, 2]]).target, undefined);
+  assert.equal(first([event, hit], 9).target, undefined);
+});
+
 test('Le 14 entrate hanno animazioni e battute diverse', () => {
   const script = (name) => fs.readFileSync(path.join(__dirname, '../public/' + name + '.js'), 'utf8');
   const entrances = new Function(script('entrate') + '\nreturn Entrate')();

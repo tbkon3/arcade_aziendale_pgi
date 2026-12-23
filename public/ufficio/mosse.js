@@ -58,6 +58,13 @@
     reset: 0,
     stamp: 0,
   };
+  const target = document.getElementById('target');
+  target.innerHTML = ordineLottatori
+    .map((i) => `<option value="${i}">${nomiRing[COLLEGHI[i].id]} · ${COLLEGHI[i].short}</option>`)
+    .join('');
+  target.value = String(COLLEGHI.findIndex((c) => c.id === 'olivari'));
+  const invitato = () => COLLEGHI[+target.value];
+  target.onchange = () => select(S.ci);
   let live = false;
   const ch = () => Regia.costume(COLLEGHI[S.ci], live);
   const sc = () => (ch().scale || 1) * 1.3;
@@ -143,7 +150,16 @@
       hy = GROUND - 110 + D.y;
     S.fx.spark(hx, hy, o.col || '#fff3a0', o.heavy ? 16 : 9, o.heavy ? 12 : 9);
     S.fx.debris(D.x, GROUND - 120 + D.y, o.heavy ? 4 : 2, '#ffffff');
-    if (o.word !== false) {
+    if (ch().id === 'salsa' && S.cur?.isUlt && o.word) {
+      S.fx.text(o.word, W / 2, 215, {
+        size: 41,
+        color: o.wcol,
+        life: 52,
+        screen: true,
+        rise: 0,
+        rot: -0.035,
+      });
+    } else if (o.word !== false) {
       if (typeof o.word === 'string')
         S.fx.text(o.word, hx, hy - 80, {
           size: o.heavy ? 58 : 44,
@@ -1181,46 +1197,6 @@
         return t > 180;
       },
     },
-    mutinelli: {
-      pose: null,
-      update(t) {
-        if (t === 1)
-          fob({
-            layer: 'under',
-            life: 110,
-            draw(c, o) {
-              Palco.dance(c, clamp(D.x, 170, W - 170), GROUND, o.t);
-            },
-          });
-        F.noGrav = true;
-        F.vx = 0;
-        if (t % 9 === 0 && t <= 81) {
-          const i = t / 9,
-            last = i === 9;
-          ghost();
-          F.x = D.x + (i % 2 ? -95 : 95) * sc();
-          F.y = GROUND;
-          F.face = Math.sign(D.x - F.x) || 1;
-          this.anim = last ? 'kick' : i % 2 ? 'punch' : 'kick';
-          S.fx.spark(F.x, F.y - 100, '#ffd23a', 8, 8);
-          sfx('electric');
-          hit(
-            last ? 80 : 22,
-            last
-              ? { heavy: true, word: 'PASSO PERFETTO!', wcol: '#ffd23a', launch: 14, kb: 10 }
-              : { word: i % 3 ? false : undefined },
-          );
-        }
-        if (t > 95) {
-          F.noGrav = false;
-          return true;
-        }
-      },
-      poseFn(t, P) {
-        applyPose(P, ANIMS[this.anim || 'punch'].a);
-        return true;
-      },
-    },
     cianciosi: {
       pose: null,
       melee: true,
@@ -1657,7 +1633,10 @@
   };
   function ultAct(raptor = true) {
     const c = ch(),
-      U = Object.create(ULT[c.id]),
+      U =
+        c.id === 'mutinelli'
+          ? minutino({ F, D, sc, ghost, hit, sfx, fob, fx: S.fx, target: invitato() })
+          : Object.create(ULT[c.id]),
       ride = c.id === 'salsa' && raptor;
     return act({
       name: () => (ride ? c.raptorName : c.ultName),
@@ -1669,13 +1648,16 @@
           F.raptor = ride;
           S.cine = { t: 0 };
           sfx('ultStart');
-          say(c.lines.ult, 32);
+          say(voceSuper(c, invitato(), ride), 32);
         }
         if (t <= 80) {
           S.cine.t = t;
           return false;
         }
-        if (t === 81) S.cine = null;
+        if (t === 81) {
+          S.cine = null;
+          if (c.id === 'mutinelli') S.bubble = null;
+        }
         return U.update(t - 80);
       },
       pose(t, P) {
@@ -1906,7 +1888,12 @@
     D.x = clamp(D.x, 640, W - 90);
     if (D.reset > 0 && --D.reset === 0) {
       D.hp = 1000;
-      S.fx.text('RIAVVIO IN CORSO...', D.x, GROUND - 260, { size: 30, color: '#7fffb0', life: 60 });
+      S.fx.text(
+        ch().id === 'mutinelli' ? 'DI NUOVO ONLINE!' : 'RIAVVIO IN CORSO...',
+        D.x,
+        GROUND - 260,
+        { size: 30, color: '#7fffb0', life: 60 },
+      );
     }
     if (D.sleep && S.t % 24 === 0)
       S.fx.text('Z', D.x + 30 + rand(-10, 10), GROUND - 200, {
@@ -2129,7 +2116,15 @@
     drawBadge(c, ch());
     const bx = W - 380,
       by = 26;
-    comicText(c, 'STAMPANTE 3° PIANO', W - 30, by + 6, 24, '#ffffff', { align: 'right' });
+    comicText(
+      c,
+      ch().id === 'mutinelli' ? invitato().name : 'STAMPANTE 3° PIANO',
+      W - 30,
+      by + 6,
+      24,
+      '#ffffff',
+      { align: 'right' },
+    );
     rr(c, bx, by + 24, 350, 24, 8);
     fs(c, '#292929', 4);
     rr(c, bx + 3, by + 27, (344 * D.hp) / 1000, 18, 6);
@@ -2154,7 +2149,8 @@
   function render() {
     const K = cv.width / W;
     ctx.setTransform(K, 0, 0, K, 0, 0);
-    Fondali.draw(ctx, S.ci, S.t, Movimento.calm, [ch().id]);
+    const active = ch().id === 'mutinelli' ? [ch().id, invitato().id] : [ch().id];
+    Fondali.draw(ctx, S.ci, S.t, Movimento.calm, active);
     ctx.save();
     const shake = !Movimento.calm && S.shake > 0.02 ? S.shake * Movimento.shake : 0;
     const view = Inquadratura.camera(
@@ -2177,7 +2173,22 @@
       ctx.ellipse(F.x, GROUND + 4, 55 * sc(), 10, 0, 0, TAU);
       ctx.fill();
     }
-    drawPrinter(ctx);
+    if (ch().id === 'mutinelli') {
+      ctx.save();
+      ctx.translate(D.x, GROUND + D.y);
+      ctx.scale(-0.95, 0.95);
+      ctx.rotate(-D.rot);
+      const pose = basePose();
+      pose.lean = D.hitT < 8 ? -0.2 : 0;
+      pose.y = Movimento.calm ? 0 : 3 * Math.sin(S.t * 0.09);
+      drawBody(ctx, invitato(), pose, {
+        time: S.t,
+        expr: D.hitT < 12 ? 'hurt' : 'normal',
+        idle: true,
+        electric: 0,
+      });
+      ctx.restore();
+    } else drawPrinter(ctx);
     for (const o of S.fobs) if (o.layer === 'under') o.draw(ctx, o);
     drawFighter(ctx);
     if (S.cur && S.cur.draw) S.cur.draw(ctx);
@@ -2244,7 +2255,7 @@
       id: 'block',
       key: 'S',
       label: () => 'Parata',
-      desc: () => 'La stampante spara un foglio: tu lo pari',
+      desc: () => 'Un foglio vola verso di te. Prova a pararlo!',
       run: () => play([BASE.block]),
     },
     {
@@ -2298,18 +2309,20 @@
   const rosterEl = document.getElementById('roster'),
     movesEl = document.getElementById('moves'),
     infoEl = document.getElementById('info');
-  rosterEl.innerHTML = COLLEGHI.map(
-    (c, i) =>
-      `<button type="button" data-i="${i}" title="${esc(c.who)}"><canvas width="120" height="120"></canvas><span>${esc(c.short)}</span></button>`,
-  ).join('');
+  rosterEl.innerHTML = ordineLottatori
+    .map(
+      (i) =>
+        `<button type="button" data-i="${i}" title="${esc(COLLEGHI[i].who)}"><canvas width="120" height="120"></canvas><span>${esc(COLLEGHI[i].short)}</span></button>`,
+    )
+    .join('');
   [...rosterEl.querySelectorAll('canvas')].forEach((k, i) => {
     const x = k.getContext('2d');
-    const c = COLLEGHI[i];
+    const c = COLLEGHI[ordineLottatori[i]];
     drawPortraitHead(x, c, 56, 66, 1.05, false, 'normal', 0);
   });
   function renderPanel() {
     const c = ch();
-    rosterEl.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === S.ci));
+    rosterEl.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.i === S.ci));
     infoEl.innerHTML = `<div class="nm" style="color:#f97316">${esc(c.name)}</div><div class="who">${esc(c.who)} · ${esc(c.role)}</div><div class="nick">${esc(c.nick)}</div>`;
     movesEl.innerHTML =
       MOVES.map((m, i) =>
@@ -2334,13 +2347,22 @@
     wake();
     if (Snd.isMuted()) return;
     const key = ['pick', 'taunt', 'ult', 'win'][preview++ % 4];
-    say(ch().lines[key], 160);
+    say(key === 'ult' ? voceSuper(ch(), invitato(), true) : ch().lines[key], 160);
   };
   function select(i) {
     preview = 0;
     Snd.stopLine();
     F.raptor = false;
     S.ci = (i + COLLEGHI.length) % COLLEGHI.length;
+    document.getElementById('callTarget').hidden = ch().id !== 'mutinelli';
+    const training = ch().id === 'mutinelli';
+    document.querySelector('.help').textContent = training
+      ? 'Scegli chi invitare, poi premi I per avviare la call.'
+      : 'Il primo clic attiva i suoni. La stampante si riavvia da sola dopo il KO.';
+    cv.setAttribute(
+      'aria-label',
+      training ? 'Barbara contro ' + invitato().name : 'Palestra contro la stampante',
+    );
     skin.style.display = ch().id === 'miotto' ? 'flex' : 'none';
     S.queue = [];
     S.cur = null;
@@ -2385,6 +2407,7 @@
     const b = e.target.closest('button');
     if (!b) return;
     wake();
+    if (innerWidth <= 1000) cv.scrollIntoView({ block: 'center' });
     if (b.dataset.m === 'all')
       play([
         BASE.punch,
@@ -2413,15 +2436,19 @@
   };
   let wHeld = 0;
   addEventListener('keydown', (e) => {
-    if (e.target.closest && e.target.closest('input,textarea')) return;
+    if (e.target.closest && e.target.closest('input,textarea,select')) return;
     wake();
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
-      select(S.ci - 1);
+      select(
+        ordineLottatori[
+          (ordineLottatori.indexOf(S.ci) + ordineLottatori.length - 1) % ordineLottatori.length
+        ],
+      );
       e.preventDefault();
       return;
     }
     if (e.code === 'ArrowRight' || e.code === 'KeyD') {
-      select(S.ci + 1);
+      select(ordineLottatori[(ordineLottatori.indexOf(S.ci) + 1) % ordineLottatori.length]);
       e.preventDefault();
       return;
     }

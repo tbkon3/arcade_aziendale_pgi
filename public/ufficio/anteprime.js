@@ -52,8 +52,10 @@
     '<span class="pips">' +
     [0, 1, 2, 3, 4].map((i) => `<i style="background:${i < v ? col : ''}"></i>`).join('') +
     '</span>';
-  grid.innerHTML = COLLEGHI.map(
-    (c, i) => `
+  grid.innerHTML = ordineLottatori
+    .map((i) => {
+      const c = COLLEGHI[i];
+      return `
     <article class="card" style="border-color:#101010">
       <canvas width="640" height="760" data-i="${i}" aria-label="Caricatura di ${esc(c.who)}"></canvas>
       <div class="info">
@@ -65,8 +67,9 @@
         <div class="move"><span class="k l">L</span><b>${esc(c.specialName)}</b>: ${esc(c.specialDesc)}</div>
         <div class="move"><span class="k">I</span><b>${esc(c.ultName)}</b>: ${esc(c.ultDesc)}</div>
       </div>
-    </article>`,
-  ).join('');
+    </article>`;
+    })
+    .join('');
   const canvases = [...grid.querySelectorAll('canvas')];
   canvases.forEach((cv) =>
     cv.addEventListener('click', () => {
@@ -87,7 +90,8 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame() {
     t++;
-    canvases.forEach((cv, i) => {
+    canvases.forEach((cv) => {
+      const i = +cv.dataset.i;
       const c = COLLEGHI[i],
         ctx = cv.getContext('2d'),
         ex = state[i];

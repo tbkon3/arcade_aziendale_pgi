@@ -48,7 +48,11 @@ const Caos = (() => {
       at(c, xx, yy, 0.65 + t * 0.68, DR.invoice, 6 * t);
     }
     at(c, x, -86, 1.07, () => Effetti.forbici(c, { t: 92 * u }));
-    badge(c, '−' + Math.floor(u * 100) + '%', x + 31, -159, '#fff261');
+    if (u < 0.36) badge(c, '−' + Math.floor((u * 100) / 0.36) + '%', x + 31, -159, '#fff261');
+    else {
+      badge(c, 'BUDGET AZZERATO,', 88, -221, '#fff261');
+      badge(c, 'COME SEMPRE.', 88, -176, '#fff');
+    }
   }
 
   function licitra(c, u) {
@@ -190,7 +194,9 @@ const Caos = (() => {
     cassano,
     lescio: duello((c, u) => Effetti.vortice(c, 143, -111, u * 164)),
     licitra,
-    mutinelli: duello((c, u) => Palco.dance(c, 0, 0, u * 95)),
+    mutinelli(c, u, ch, target) {
+      Palco.minuto(c, 0, -184, u * 98, target, 0.73);
+    },
     cianciosi: duello((c, u) => Palco.caster(c, 224, 188, u * 150)),
     razzari,
     salsa,
@@ -249,6 +255,10 @@ const Caos = (() => {
       c.stroke();
     }
     c.globalAlpha = Math.min(1, e.life / 14, (age + 2) / 6);
+    if (e.ch.id === 'mutinelli') {
+      x = clamp(x, 205, W - 205);
+      y = Math.max(y, 388);
+    }
     c.drawImage(e.canvas, x - cx, y - cy);
     c.restore();
   }

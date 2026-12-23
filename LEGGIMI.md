@@ -47,6 +47,7 @@ In **Admin** scegli la regola per PC, tastiera condivisa, duello in rete, rissa 
 - In alternanza, scegli l’arena insieme al personaggio. Si gioca la prima scelta nei round dispari e la seconda nei pari. In rissa lo sfondo cambia ogni 25 secondi seguendo i giocatori umani.
 - In alternativa puoi usare solo la prima scelta, le arene personali, un’arena fissa o un sorteggio che esaurisce tutte le 14 ambientazioni prima di ripetersi.
 - Con **Salsa Dolce**, usa I per il velociraptor e S + I per il muletto. Per il secondo giocatore usa 4 oppure ↓ + 4. In palestra il muletto è sul tasto O.
+- Con **Muti-Kick**, la super chiama per nome il personaggio avversario. In palestra puoi sceglierlo dal menu **Chi chiama Barbara?**. In rissa il nome è quello del primo bersaglio colpito. Se nessuno risponde, la chiamata va a vuoto.
 - Con **MY8**, completa tre incontri come giocatore in rete o come giocatore 1 in allenamento. Cambia tra cuffie e cappello in Profilo. Gli allenamenti sono comunicati dal browser e servono solo per il costume. Puoi provare subito entrambi gli aspetti in palestra.
 - In rissa entrano fino a 14 lottatori. Le super sono visibili anche in diretta agli spettatori.
 

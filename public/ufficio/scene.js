@@ -142,12 +142,11 @@ function wrap(c, s, x, y, w, n = 17, col = cream) {
 }
 const cardCols = Math.ceil(COLLEGHI.length / 2);
 const cardStep = Math.floor(784 / (cardCols + 1));
-const cards = COLLEGHI.map((_, i) => [
-  34 + (i % cardCols) * cardStep,
-  136 + Math.floor(i / cardCols) * 153,
-  cardStep - 10,
-  134,
-]);
+const percorsoCarte = [...ordineLottatori, COLLEGHI.length];
+const cards = COLLEGHI.map((_, id) => {
+  const i = ordineLottatori.indexOf(id);
+  return [34 + (i % cardCols) * cardStep, 136 + Math.floor(i / cardCols) * 153, cardStep - 10, 134];
+});
 // La carta casuale occupa entrambe le righe, accanto ai ritratti.
 cards.push([34 + cardCols * cardStep, 136, cardStep - 10, 287]);
 const diffBtns = [0, 1, 2].map((i) => [464 + i * 115, 483, 104, 49]);
@@ -303,11 +302,12 @@ class SelectScene {
     if (press('back') || (mouse.click && hit(...backBox))) return this.back();
 
     const old = this.index;
+    let pos = percorsoCarte.indexOf(old);
     if (press('up') || press('down')) {
-      const other = old < cardCols ? old + cardCols : old - cardCols;
-      if (old < COLLEGHI.length && other < COLLEGHI.length) this.index = other;
+      const other = pos < cardCols ? pos + cardCols : pos - cardCols;
+      if (pos < COLLEGHI.length && other < COLLEGHI.length) pos = other;
     }
-    this.index = (this.index + cards.length + press('right') - press('left')) % cards.length;
+    this.index = percorsoCarte[(pos + cards.length + press('right') - press('left')) % cards.length];
     for (let i = 0; i < cards.length; i++)
       if ((mouse.moved || mouse.click) && hit(...cards[i])) {
         this.index = i;

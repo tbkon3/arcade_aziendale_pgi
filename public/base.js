@@ -47,10 +47,12 @@ function portraits(root = document) {
 function rosterGrid(current, disabled = []) {
   return (
     '<div class="portraits">' +
-    COLLEGHI.map(
-      (c, i) =>
-        `<button type="button" class="portrait ${i === current ? 'selected' : ''}" data-pick="${i}" ${disabled.includes(i) ? 'disabled' : ''}>${faceTag(i)}<span>${esc(c.short)}</span></button>`,
-    ).join('') +
+    ordineLottatori
+      .map(
+        (i) =>
+          `<button type="button" class="portrait ${i === current ? 'selected' : ''}" data-pick="${i}" ${disabled.includes(i) ? 'disabled' : ''}>${faceTag(i)}<span>${esc(COLLEGHI[i].short)}</span></button>`,
+      )
+      .join('') +
     '</div>'
   );
 }
@@ -58,7 +60,7 @@ function botPicker() {
   return `<details class="botPicker">
     <summary>Scegli i bot <span></span></summary>
     <p class="fine">Tocca un ritratto per riservarlo a un bot. Toccalo di nuovo per liberarlo. Gli altri bot vengono estratti tra i personaggi rimasti.</p>
-    <div class="botGrid">${COLLEGHI.map((ch, i) => `<button type="button" class="portrait" data-bot="${i}" title="${esc(ch.name)}">${faceTag(i)}<span>${esc(ch.short)}</span></button>`).join('')}</div>
+    <div class="botGrid">${ordineLottatori.map((i) => `<button type="button" class="portrait" data-bot="${i}" title="${esc(COLLEGHI[i].name)}">${faceTag(i)}<span>${esc(COLLEGHI[i].short)}</span></button>`).join('')}</div>
     <button class="chip" type="button" data-shuffle>Tutti casuali ↻</button>
   </details>`;
 }

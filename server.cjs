@@ -29,7 +29,14 @@ function read(dir = '') {
   }
 }
 read();
-const open = new Set(['/accesso.html', '/club.css', '/accesso.js', '/tazza.svg', '/icona.svg']);
+const open = new Set([
+  '/accesso.html',
+  '/club.css',
+  '/accesso.js',
+  '/tazza.svg',
+  '/icona.svg',
+  '/logo-progaming.svg',
+]);
 const attempts = new Map();
 setInterval(() => attempts.clear(), 60000).unref();
 async function request(req, res) {

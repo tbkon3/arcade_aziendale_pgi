@@ -140,10 +140,10 @@ function drawHUD(c, g) {
   if (g.phase === 'ko' || g.phase === 'roundEnd') {
     const jokes = [
       'Questo incontro poteva essere una mail.',
-      'Rispondi a tutti?  •  Ultime parole famose.',
+      COLLEGHI[1].lines.win,
       'Ci siamo persi gli ultimi 30 minuti. Puoi ripetere?',
       'Per la rivincita abbiamo preparato solo 299 slide.',
-      'Avevo detto un passo a destra, non un volo.',
+      'La call è finita. Sei ancora in condivisione.',
       'Il replay è già in copia al direttore.',
       'Ticket chiuso. Pavimento da riaprire.',
       'Il corriere è passato. Anche due volte.',
