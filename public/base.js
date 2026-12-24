@@ -24,14 +24,20 @@ function toast(message) {
   clearTimeout(toastT);
   toastT = setTimeout(() => (t.hidden = true), 4200);
 }
-const faceTag = (i, flip = false, expr = 'normal') =>
-  `<canvas class="avatar" width="264" height="270" data-face="${i}" data-flip="${+flip}" data-ex="${expr}" aria-label="${esc(COLLEGHI[i]?.name)}"></canvas>`;
+const faceTag = (i, flip = false, expr = 'normal', costume = false) =>
+  `<canvas class="avatar" width="264" height="270" data-face="${i}" data-costume="${+costume}" data-flip="${+flip}" data-ex="${expr}" aria-label="${esc(COLLEGHI[i]?.name)}"></canvas>`;
 function portraits(root = document) {
   for (const cv of root.querySelectorAll('canvas[data-face]')) {
-    const ch = COLLEGHI[+cv.dataset.face];
+    const base = COLLEGHI[+cv.dataset.face];
+    const ch = base && Regia.costume(base, !!+cv.dataset.costume);
     if (!ch) continue;
+    if (cv.closest('.mug,.standing-fighter')) {
+      cv.width = 88;
+      cv.height = 90;
+    }
     const c = cv.getContext('2d');
     c.clearRect(0, 0, cv.width, cv.height);
+    c.setTransform(cv.width / 264, 0, 0, cv.height / 270, 0, 0);
     drawPortraitHead(
       c,
       ch,

@@ -7,7 +7,6 @@ const Caos = (() => {
     cx = 320,
     cy = 302;
   const { sin, cos, PI } = Math;
-  const colori = ['#f97316', '#39c4ed', '#ff588f', '#97ce53'];
   function at(c, x, y, scale, draw, rot = 0) {
     c.save();
     c.translate(x, y);
@@ -37,22 +36,6 @@ const Caos = (() => {
     const n = Math.floor(2 ** (u * 10));
     at(c, 112, -100, 1.93, DR.envelope, -0.2);
     badge(c, '+' + (n > 99 ? '99' : n) + ' MAIL' + (n > 99 ? '!' : ''), 117, -151, '#ffc252');
-  }
-
-  function cassano(c, u) {
-    const x = 45 + 98 * u;
-    for (let i = 0; i < 7; i++) {
-      const t = (u * 2 + i / 7) % 1;
-      const xx = x + 80 - 300 * t,
-        yy = -80 + ((i % 2) * 2 - 1) * (40 + 50 * t) * sin(t * PI);
-      at(c, xx, yy, 0.65 + t * 0.68, DR.invoice, 6 * t);
-    }
-    at(c, x, -86, 1.07, () => Effetti.forbici(c, { t: 92 * u }));
-    if (u < 0.36) badge(c, '−' + Math.floor((u * 100) / 0.36) + '%', x + 31, -159, '#fff261');
-    else {
-      badge(c, 'BUDGET AZZERATO,', 88, -221, '#fff261');
-      badge(c, 'COME SEMPRE.', 88, -176, '#fff');
-    }
   }
 
   function licitra(c, u) {
@@ -98,23 +81,16 @@ const Caos = (() => {
     }
   }
 
-  function valanga(c, u, stand) {
-    const n = stand ? 7 : 10;
+  function valanga(c, u) {
+    const n = 10;
     for (let i = 0; i < n; i++) {
       const k = (u * 1.6 + i / n) % 1;
       const dx = ((i * 3) % n) / n;
       const x = (dx - 0.5) * 385 + 65 * k;
       const y = -177 + 202 * k * k;
-      const scale = (stand ? 0.44 : 0.37) + 0.35 * k;
+      const scale = 0.37 + 0.35 * k;
       const rot = (dx - 0.5) * 1.3 * (1 - k);
-      at(
-        c,
-        x,
-        y,
-        scale,
-        stand ? () => Fiera.stand(c, { t: 95 * u, col: colori[i % 4] }) : Effetti.f24,
-        rot,
-      );
+      at(c, x, y, scale, Effetti.f24, rot);
       if (k > 0.89) {
         burstPath(c, x, 10, 14, 7, i);
         fs(c, '#ffb937', 2);
@@ -191,7 +167,7 @@ const Caos = (() => {
   const disegni = {
     miotto,
     schmid,
-    cassano,
+    cassano: Bilancio.rissa,
     lescio: duello((c, u) => Effetti.vortice(c, 143, -111, u * 164)),
     licitra,
     mutinelli(c, u, ch, target) {
@@ -200,8 +176,8 @@ const Caos = (() => {
     cianciosi: duello((c, u) => Palco.caster(c, 224, 188, u * 150)),
     razzari,
     salsa,
-    papa: (c, u) => valanga(c, u, false),
-    baldo: (c, u) => valanga(c, u, true),
+    papa: valanga,
+    baldo: Fiera.rissa,
     milanovski: duello((c, u) => Palco.larsen(c, -155, 0, u * 160)),
     rega: duello(rega),
     olivari(c, u) {
@@ -255,6 +231,10 @@ const Caos = (() => {
       c.stroke();
     }
     c.globalAlpha = Math.min(1, e.life / 14, (age + 2) / 6);
+    if (['baldo', 'cassano'].includes(e.ch.id)) {
+      x = clamp(x, 300, W - 300);
+      y = Math.max(y, 402);
+    }
     if (e.ch.id === 'mutinelli') {
       x = clamp(x, 205, W - 205);
       y = Math.max(y, 388);

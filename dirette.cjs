@@ -41,6 +41,7 @@ function audience(room) {
 }
 function watch(room, res) {
   check(room?.status === 'play', 'La diretta è terminata.', 404);
+  check(room.official?.rules?.spectators !== false, 'Spettatori disattivati per questo torneo.', 403);
   open(res);
   room.viewers.add(res);
   res.on('close', () => {
@@ -59,7 +60,7 @@ function closeViewers(room, m) {
 function liveList(rooms) {
   const out = [];
   for (const r of rooms.values()) {
-    if (r.status !== 'play') continue;
+    if (r.status !== 'play' || r.official?.rules?.spectators === false) continue;
     const duel = r.kind === 'duel';
     out.push({
       id: r.id,

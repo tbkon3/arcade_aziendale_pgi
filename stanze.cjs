@@ -1,6 +1,6 @@
 'use strict';
 const S = require('./archivio.cjs'),
-  { check, integer, id, shuffle } = require('./tornei.cjs');
+  { check, integer, id, shuffle, rulesFor, walkover } = require('./tornei.cjs');
 const { duel, step } = require('./motore.cjs'),
   Rissa = require('./rissa.cjs');
 const { randomInt } = require('node:crypto');
@@ -71,7 +71,8 @@ function valid(key, u) {
       409,
     );
     check(m.a === u.id || m.b === u.id, 'Incontro riservato ai giocatori assegnati.', 403);
-    if (!rooms.has(key)) make(key, 'duel', false, { tid: t.id, title: t.name, a: m.a, b: m.b });
+    if (!rooms.has(key))
+      make(key, 'duel', false, { tid: t.id, title: t.name, a: m.a, b: m.b, rules: rulesFor(t, m) });
   }
   const r = rooms.get(key);
   check(r, 'Stanza scaduta o inesistente.', 404);
@@ -202,8 +203,11 @@ function attach(key, u, res) {
       lobby(r);
     } else if (r.kind === 'duel') {
       r.pause = false;
-      r.deadline = Date.now() + 60000;
-      all(r, { type: 'hold', value: 'Connessione persa. Attendo il rientro per 60 secondi.' });
+      r.deadline = Date.now() + (r.official?.rules.reconnect ?? 60) * 1000;
+      all(r, {
+        type: 'hold',
+        value: `Connessione persa. Attendo il rientro per ${r.official?.rules.reconnect ?? 60} secondi.`,
+      });
     } else {
       r.game?.online.delete(p.uid);
       seats.delete(p.uid);
@@ -229,7 +233,7 @@ function start(r) {
       uid: p.uid,
       name: p.name,
       pick: p.pick,
-      ...(p.pick === 13 && S.my8(p.uid).live ? { live: true } : {}),
+      ...(S.reward(p.uid, p.pick).live ? { live: true } : {}),
     })),
     official: r.official,
     waves: r.waves,
@@ -244,17 +248,33 @@ function start(r) {
     r.game = new Rissa(r.members, r.waves, r.format);
     r.start.waves = r.game.waves;
     r.start.roster = r.game.people.map(({ uid, name, pick, enter }) => ({ uid, name, pick, enter }));
-  } else r.game = duel(r.members[0].pick, r.members[1].pick, seed);
+  } else r.game = duel(r.members[0].pick, r.members[1].pick, seed, r.official?.rules);
   r.next = performance.now() + (arena ? 0 : 2250);
   all(r, r.start);
   if (arena) all(r, { type: 'arena', ...r.game.snapshot() });
+}
+function duelStats(f) {
+  return { ...f.stats, points: f.score };
 }
 function end(r, score, reason = 'played') {
   if (r.status !== 'play') return;
   const arena = r.kind === 'rumble',
     ranking = arena ? r.game.ranking : null;
   let awards;
-  if (r.official) awards = S.official(r.id, score, reason);
+  const stats = r.start.players.map(({ pick }, i) => {
+    if (arena) {
+      const { kills, dmg, ults, blocks } = r.game.people[i];
+      return { mode: 'rumble', pick, kills, dmg, ults, blocks, place: ranking.indexOf(i) + 1 };
+    }
+    return {
+      mode: 'duel',
+      pick,
+      ...duelStats(i ? r.game.f2 : r.game.f1),
+      rounds: score[i],
+      against: score[1 - i],
+    };
+  });
+  if (r.official) awards = S.official(r.id, score, reason, 0, r.start.players, stats);
   else
     S.transaction(() =>
       r.members.forEach((p, i) => {
@@ -266,11 +286,19 @@ function end(r, score, reason = 'played') {
           arena
             ? ranking.indexOf(i) + 1 + '° posto · ' + r.game.people[i].kills + ' KO'
             : other.name + ' · ' + score[i] + '–' + score[1 - i],
-          arena ? ranking[0] === i : score[i] === 2,
+          arena ? ranking[0] === i : score[i] > score[1 - i],
+          stats[i],
         );
       }),
     );
-  if (reason === 'played') for (const p of r.members) if (p.pick === 13) S.progress(p.uid);
+  if (reason === 'played') {
+    for (const p of r.start.players) {
+      if (arena && r.members.some((q) => q.uid === p.uid && q.retired)) continue;
+      const before = S.reward(p.uid, p.pick);
+      const after = S.progress(p.uid, p.pick);
+      if (before.count < 3 && after.count === 3) p.unlocked = true;
+    }
+  }
   const result = {
     type: 'end',
     awards,
@@ -312,8 +340,15 @@ function end(r, score, reason = 'played') {
   lobby(r);
 }
 function forfeit(match, score, admin) {
-  const awards = S.official(match, score, 'admin', admin);
   const r = rooms.get(match);
+  const awards = S.official(
+    match,
+    score,
+    'admin',
+    admin,
+    r?.start?.players,
+    r?.game ? [r.game.f1, r.game.f2].map(duelStats) : [],
+  );
   if (!r) return;
   const players =
     r.start?.players ??
@@ -351,7 +386,8 @@ function command(key, u, b) {
     check(r.status === 'lobby' && integer(b.pick, 0, 13), 'Scelta non valida.');
     check(!r.format?.picks.includes(b.pick), 'Personaggio riservato a un bot.');
     check(
-      r.kind !== 'rumble' || !r.members.some((q) => q !== p && q.pick === b.pick),
+      (r.kind !== 'rumble' && r.official?.rules.mirror !== false) ||
+        !r.members.some((q) => q !== p && q.pick === b.pick),
       'Personaggio già scelto.',
     );
     check(b.stage === undefined || integer(b.stage, -2, 13), 'Scenario non valido.');
@@ -381,9 +417,13 @@ function command(key, u, b) {
     if (r.status === 'play' && r.kind === 'rumble') {
       r.game.online.delete(p.uid);
       const f = r.game.people.find((f) => f.uid === p.uid);
-      if (f && !f.dead) r.game.out(f);
+      if (f && !f.dead) {
+        p.retired = true;
+        r.game.out(f);
+      }
     }
-    if (r.status === 'play' && r.kind === 'duel') end(r, r.members[0] === p ? [0, 2] : [2, 0], 'resign');
+    if (r.status === 'play' && r.kind === 'duel')
+      end(r, walkover(r.game.target, r.members[0] !== p), 'resign');
     if (p.res) {
       p.res.end();
       p.res = null;
@@ -407,7 +447,7 @@ function tick(r, now) {
   if (r.deadline) {
     if (Date.now() > r.deadline) {
       if (r.members.every((p) => !p.res)) teardown(r);
-      else end(r, r.members[0].res ? [2, 0] : [0, 2], 'offline');
+      else end(r, walkover(r.game.target, r.members[0].res), 'offline');
     }
     return;
   }
@@ -417,7 +457,10 @@ function tick(r, now) {
     for (const p of r.members)
       if (!p.res && p.lost && Date.now() - p.lost > 15000) {
         const f = r.game.people.find((f) => f.uid === p.uid);
-        if (f && !f.dead) r.game.out(f);
+        if (f && !f.dead) {
+          p.retired = true;
+          r.game.out(f);
+        }
       }
     r.game.tick(new Map(r.members.filter((p) => p.res).map((p) => [p.uid, mask(p, 271)])));
     if (r.game.time % 2 === 0 || r.game.finished) all(r, { type: 'arena', ...r.game.snapshot() });
@@ -464,6 +507,11 @@ module.exports = {
   refreshLobbyTimers,
   rooms,
   active,
+  playing(key) {
+    const room = rooms.get(key);
+    if (!room?.official || room.status !== 'play') return;
+    return { players: room.start.players, score: [room.game.f1.wins, room.game.f2.wins] };
+  },
   disconnect,
   watch: (k, res) => Live.watch(rooms.get(k), res),
   list: () => Live.liveList(rooms),

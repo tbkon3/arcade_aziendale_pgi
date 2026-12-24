@@ -646,6 +646,7 @@ const CARICATURA = (() => {
 function drawCollegaHead(ctx, L, ex, o, T, P, H) {
   CARICATURA(ctx, L, ex, o, P, H);
   if (P.hairT === 'my8') Regia.casco(ctx, L);
+  else if (L.premio) Regia.accessorio(ctx, L);
 }
 
 function torsoPath(ctx, L, P) {
@@ -2082,7 +2083,7 @@ const COLLEGHI = [
     bio: 'Il supporto tecnico va a 128 BPM. Di giorno sistemi informatici, di notte consolle.',
     stats: { forza: 3, velocita: 4, gittata: 4 },
     specialName: 'Vinile Boomerang',
-    specialDesc: 'Lancia un disco che torna indietro (o un PC, a sorpresa)',
+    specialDesc: 'Lancia un disco che torna indietro (o un notebook aperto, a sorpresa)',
     ultName: 'DROP DEL BASSO',
     ultDesc: 'Due piatti, un mixer e il basso che fa saltare tutto il reparto IT.',
     look: look({
@@ -2293,7 +2294,7 @@ const BATTUTE = {
     p: "Pugno d'alta quota",
     k: 'Calcio da ferrata',
     taunt: 'Ci vediamo in vetta!',
-    ult: 'Valanga!',
+    ult: 'Valanga di stand!',
     win: 'Vetta conquistata!',
   },
   milanovski: {

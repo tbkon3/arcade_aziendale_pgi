@@ -48,6 +48,48 @@ const Effetti = (() => {
     c.fillText(msg, 0, 0, width);
     c.restore();
   }
+  // Il coperchio resta aperto durante il ritorno. Solo il vinile gira su se stesso.
+  function notebook(c, p) {
+    const t = quiet() ? 0 : p.t;
+    at(c, 0, 0, 0.12 * Math.sin(t * 0.21), 1, () => {
+      const blue = '#74e5ff';
+      // Scocca e cornice dello schermo
+      c.save();
+      c.transform(1, 0, 0.095, 1, 0, 0);
+      box(c, -44, -42, 88, 58, 5, '#cbd9ee', 3.6);
+      box(c, -41, -39, 82, 52, 3, '#151c32');
+      box(c, -38, -34, 76, 43, 1, '#243b9c');
+      oval(c, 0, -36.8, 1.3, 1.3, blue);
+      // Il software da DJ non smette di suonare nemmeno in volo.
+      for (let i = 0; i < 15; i++) {
+        const h = 7 + 22 * Math.abs(Math.sin(t * 0.22 + i * 0.68));
+        box(c, -34 + i * 4.6, 4 - h, 3.5, h, 1, i % 3 === 0 ? '#ff8b23' : blue);
+      }
+      words(c, p.back ? 'REWIND' : 'DJ', 0, -16, 16, 'white', 65);
+      c.restore();
+      c.beginPath();
+      for (const [x, y] of [
+        [-43, 14],
+        [43, 14],
+        [56, 36],
+        [56, 41],
+        [51, 44],
+        [-51, 44],
+        [-56, 41],
+        [-56, 36],
+      ])
+        c.lineTo(x, y);
+      c.closePath();
+      fs(c, '#d7e4f0', 3.5);
+      box(c, -54, 37, 108, 4, 1, '#748ca5');
+      for (let j = 0; j < 3; j++) {
+        const pitch = 6.5 + j * 0.42;
+        for (let i = 0; i < 12; i++) box(c, (i - 6) * pitch, 17 + j * 4, pitch - 1.2, 3, 0.6, '#161b2c');
+      }
+      box(c, -14, 30, 28, 5, 1, '#91a7ba');
+      box(c, 36, 38, 7, 2.4, 1, '#3fff89');
+    });
+  }
   function forbici(c, p) {
     const t = quiet() ? 6 : p.t;
     at(c, 0, 0, Math.sin(t * 0.15) * 0.15, 1, () => {
@@ -334,5 +376,5 @@ const Effetti = (() => {
       leg(true);
     });
   }
-  return { forbici, f24, faldone, vortice, conti, cartello, onda, raptor, cavalcata };
+  return { notebook, forbici, f24, faldone, vortice, conti, cartello, onda, raptor, cavalcata };
 })();

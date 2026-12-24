@@ -306,3 +306,70 @@ test.after(() => {
   }
   fs.rmdirSync(dir);
 });
+
+test('Costumi separati per tutti i personaggi e statistiche di allenamento isolate', () => {
+  const u = users[26],
+    other = users[27];
+  const first = S.profile(u.id);
+  const before = S.costumes(other.id);
+  for (let pick = 0; pick < 14; pick++) {
+    const reward = S.reward(u.id, pick);
+    if (reward.count < 3) assert.throws(() => S.action(u, { action: 'costume', pick, live: true }));
+    for (let n = 0; n < 3; n++)
+      S.action(u, {
+        action: 'training',
+        pick,
+        result: { mode: 'cpu', rounds: 2, against: 1, ults: 1, dmg: 2000, maxCombo: 8, blocks: 4 },
+      });
+    assert.deepEqual(S.reward(u.id, pick), { count: 3, live: true });
+    S.action(u, { action: 'costume', pick, live: false });
+    assert.deepEqual(S.progress(u.id, pick), { count: 3, live: false });
+  }
+  assert.throws(() => S.action(u, { action: 'training', pick: 1 }));
+  for (const pick of [null, '1', -1, 14, 0.5])
+    assert.throws(() => S.action(u, { action: 'training', pick }));
+  assert.throws(() => S.action(u, { action: 'training', pick: 1, result: { mode: 'duel' } }));
+  assert.deepEqual(S.costumes(other.id), before);
+  const profile = S.profile(u.id);
+  assert.deepEqual(profile.online, first.online);
+  assert.equal(profile.practice.played, first.practice.played + 42);
+  assert.equal(profile.practice.dmg, first.practice.dmg + 84000);
+});
+test('Scelte reali, diretta disabilitata, sblocco e punteggio a tavolino coerenti', () => {
+  const tid = S.action(users[0], {
+    action: 'create',
+    kind: 'ko',
+    name: 'Partita unica',
+    rules: { finalWins: 4, mirror: false, spectators: false, seconds: 45, hp: 1200, startMeter: 80 },
+  }).tid;
+  invite(tid, 2);
+  const mid = S.tournaments.get(tid).matches[0].id;
+  const a = attach(mid, users[0]),
+    b = attach(mid, users[1]);
+  a.send('pick', { pick: 1 });
+  assert.throws(() => b.send('pick', { pick: 1 }));
+  b.send('pick', { pick: 9 });
+  const r = R.rooms.get(mid);
+  assert.equal(r.game.target, 4);
+  assert.equal(r.game.f1.meter, 80);
+  assert.equal(r.game.timer, 45);
+  assert.equal(r.game.maxHp, 1200);
+  assert.throws(() => R.watch(mid, new Feed()), { status: 403 });
+  assert.ok(!R.list().some((m) => m.id === mid));
+  const match = () =>
+    S.summary(users[2], R.active, tid, R.playing).events.find((t) => t.id === tid).matches[0];
+  const live = match();
+  assert.ok(live.live);
+  assert.deepEqual(live.liveScore, [0, 0]);
+  r.game.f1.wins = 1;
+  assert.deepEqual(match().liveScore, [1, 0]);
+  assert.deepEqual(live.fighters.map((p) => p.pick).sort(), [1, 9]);
+  r.game.f1.score = 888;
+  const oldPoints = S.profile(live.a).online.points;
+  const before = S.reward(users[0].id, 1);
+  R.forfeit(mid, [4, 0], users[0].id);
+  assert.deepEqual(match().fighters, live.fighters);
+  assert.equal(S.profile(live.a).online.points, oldPoints + 888);
+  assert.deepEqual(S.reward(users[0].id, 1), before);
+  assert.equal(S.profile(live.a).cups.find((c) => c.id === tid).place, 1);
+});

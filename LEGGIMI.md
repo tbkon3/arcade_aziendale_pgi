@@ -48,7 +48,8 @@ In **Admin** scegli la regola per PC, tastiera condivisa, duello in rete, rissa 
 - In alternativa puoi usare solo la prima scelta, le arene personali, un’arena fissa o un sorteggio che esaurisce tutte le 14 ambientazioni prima di ripetersi.
 - Con **Salsa Dolce**, usa I per il velociraptor e S + I per il muletto. Per il secondo giocatore usa 4 oppure ↓ + 4. In palestra il muletto è sul tasto O.
 - Con **Muti-Kick**, la super chiama per nome il personaggio avversario. In palestra puoi sceglierlo dal menu **Chi chiama Barbara?**. In rissa il nome è quello del primo bersaglio colpito. Se nessuno risponde, la chiamata va a vuoto.
-- Con **MY8**, completa tre incontri come giocatore in rete o come giocatore 1 in allenamento. Cambia tra cuffie e cappello in Profilo. Gli allenamenti sono comunicati dal browser e servono solo per il costume. Puoi provare subito entrambi gli aspetti in palestra.
+- **Sfide costume**. Completa tre partite con lo stesso lottatore per sbloccare il suo costume. Contano anche le sconfitte. Vale ogni partita in rete completata e il giocatore 1 in allenamento, contro il PC o sulla stessa tastiera. La palestra permette di provare i 14 costumi e non assegna progressi. Nel profilo puoi scegliere quale indossare e usare **Provoca!** per vedere il tuo avatar in azione.
+- **Il mio palmarès** distingue rete e allenamento. Il server raccoglie i risultati in rete, mentre gli allenamenti sono comunicati dal browser. Le statistiche precedenti all’aggiornamento includono solo i dati che erano già stati salvati. I progressi di MY8 e le preferenze esistenti restano validi.
 - In rissa entrano fino a 14 lottatori. Le super sono visibili anche in diretta agli spettatori.
 
 ### Voci
@@ -57,7 +58,7 @@ In **Palestra** scegli un personaggio e premi **Ascolta la voce**. Ogni pression
 
 I 14 personaggi usano profili vocali sintetici, con voci femminili per Regina delle Call, Muti-Kick, Papa-Faldone e Baldolomiti. Nella rissa senti il tuo ingresso, la tua super e la battuta finale del vincitore. La musica si abbassa durante il parlato.
 
-Le clip italiane sono incluse nel gioco in `js/doppiaggio.js`. Le registrazioni originali usano [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M). La speciale e la provocazione di Lescio usano una voce italiana di fantasia creata con Sound. Per avvicinare il timbro delle altre battute abbiamo rimontato le registrazioni esistenti. L’ultima parola dell’ultimate proviene dalla speciale. Le clip non riproducono le voci reali dei colleghi. In partita non servono servizi esterni o modelli da installare. Se una clip non è riproducibile, il gioco prova le voci italiane locali disponibili sul dispositivo.
+Le clip italiane sono incluse nel gioco in `js/doppiaggio.js`. Le registrazioni originali usano [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M). La speciale e la provocazione di Lescio usano una voce italiana di fantasia creata con Sound. Per avvicinare il timbro delle altre battute abbiamo rimontato le registrazioni esistenti. L’ultima parola dell’ultimate proviene dalla speciale. L’ultimate di Baldo «Valanga di stand!» usa una voce di fantasia dedicata, creata con Sound. Le clip non riproducono le voci reali dei colleghi. In partita non servono servizi esterni o modelli da installare. Se una clip non è riproducibile, il gioco prova le voci italiane locali disponibili sul dispositivo.
 
 ### Comandi
 
@@ -94,15 +95,21 @@ Con la barra piena, **I** colpisce anche dietro e nelle corsie vicine. L’ellis
 
 Apri **Admin → Crea torneo**. Scegli nome, capienza da 2 a 64, formato ed eventuali parametri dei gironi. Condividi il link del torneo. Ogni collega già registrato preme **Iscriviti**. L'admin può partecipare, intervenire sulle iscrizioni e modificare la formula prima di avviare.
 
-- **Eliminazione diretta**. Il server sorteggia gli iscritti e completa il tabellone assegnando i passaggi gratuiti necessari. Vince il primo che conquista due round.
-- **Gironi e fase a eliminazione diretta**. Imposta il massimo di persone per girone da 2 a 12 e quanti passano per girone. I gruppi sono bilanciati, con una sola andata. Per 13 iscritti con 4 posti e 2 qualificati, i gruppi sono 4, 3, 3, 3 e passano in 8. Se non ci sono abbastanza persone per ottenere almeno due qualificati e una vera selezione, modifica la formula prima di riprovare.
-- La classifica ordina per vittorie, poi per vittorie negli scontri fra i pari merito e differenza round. In caso di ulteriore parità vale l'ordine del sorteggio iniziale. Il verde indica la zona qualificazione corrente.
+- **Eliminazione diretta**. Puoi sorteggiare gli iscritti o usare l’ordine di iscrizione per assegnare le teste di serie. Il server assegna i passaggi gratuiti necessari.
+- **Gironi e fase a eliminazione diretta**. Imposta il massimo di persone per girone da 2 a 12 e quanti passano per girone. I gruppi sono bilanciati, con sola andata oppure andata e ritorno. Per 13 iscritti con 4 posti e 2 qualificati, i gruppi sono 4, 3, 3, 3 e passano in 8. Se non ci sono abbastanza persone per ottenere almeno due qualificati e una vera selezione, modifica la formula prima di riprovare.
+- La classifica ordina per vittorie, poi per vittorie negli scontri fra i pari merito e differenza round. In caso di ulteriore parità vale l'ordine iniziale. L’arancione indica la zona qualificazione corrente.
 
-Con **Avvia torneo** le iscrizioni si chiudono. La piattaforma genera gli incontri con i rispettivi link. I giocatori vedono **Gioca ora** nella home e nei dettagli del torneo. Il tabellone si aggiorna automaticamente, senza dover inserire risultati. I duelli ufficiali non prevedono la pausa. L'accesso da giocatore è limitato ai due assegnatari. Un collega può sempre entrare come spettatore durante la diretta.
+### Regole della partita
 
-In un duello, chi chiude la scheda ha 60 secondi per riaprire lo stesso link con lo stesso account. Se non rientra l'altro ottiene il 2–0. Se si disconnettono entrambi, alla scadenza l'incontro ufficiale torna disponibile. **Esci** durante il duello comporta rinuncia immediata dopo conferma. In una rissa il gioco prosegue durante una perdita di connessione. Dopo 15 secondi il posto viene eliminato se il giocatore non rientra.
+Scegli da 1 a 5 round da vincere, per un massimo di 1, 3, 5, 7 o 9 round decisivi. La regola iniziale è 2 su 3. Puoi scegliere valori diversi per gironi, semifinali e finale. Per una pausa pranzo prova gironi a round secco, semifinali a due vittorie e finale a tre. A tempo scaduto contano la vita residua e poi i punti del singolo round. In parità assoluta decide un sorteggio sincronizzato.
 
-Per un assente prima dell'inizio usa **Gestisci** nella scheda della partita e conferma la vittoria a tavolino. Questa azione assegna un 2–0 definitivo e può far avanzare il tabellone. Non c'è scadenza per chi non si presenta al primo collegamento. **Annulla torneo** interrompe le partite di quel torneo conservando i risultati già registrati.
+L’admin può anche impostare durata (15–99 secondi), vita (500–2.000), carica iniziale della super (0–100%), mantenimento della carica, parata arretrando, possibilità di scegliere lo stesso personaggio, spettatori, scenari e tempo di riconnessione (10–180 secondi). Le impostazioni del torneo non modificano le partite libere.
+
+Con **Avvia torneo** le iscrizioni si chiudono. La piattaforma genera gli incontri con i rispettivi link. I giocatori vedono **Gioca ora** nella home e nei dettagli del torneo. Il tabellone si aggiorna automaticamente, senza dover inserire risultati. I duelli ufficiali non prevedono la pausa. L'accesso da giocatore è limitato ai due assegnatari. Se sono abilitati gli spettatori, un collega può entrare in diretta. Il tabellone mostra il nome utente, il lottatore e il costume scelto in ciascuna partita, insieme ai round vinti.
+
+In un duello, chi chiude la scheda ha di norma 60 secondi per riaprire lo stesso link con lo stesso account. Se non rientra l'altro vince a tavolino. Se si disconnettono entrambi, alla scadenza l'incontro ufficiale torna disponibile. **Esci** durante il duello comporta rinuncia immediata dopo conferma. In una rissa il gioco prosegue durante una perdita di connessione. Dopo 15 secondi il posto viene eliminato se il giocatore non rientra.
+
+Per un assente prima dell'inizio usa **Gestisci** nella scheda della partita e conferma la vittoria a tavolino. Questa azione assegna al vincitore tutti i round richiesti e all’avversario zero e può far avanzare il tabellone. Non c'è scadenza per chi non si presenta al primo collegamento. **Annulla torneo** interrompe le partite di quel torneo conservando i risultati già registrati.
 
 ## Celebrazioni e podio
 

@@ -3,7 +3,7 @@ const fs = require('node:fs'),
   path = require('node:path');
 const S = require('./archivio.cjs'),
   R = require('./stanze.cjs'),
-  { check } = require('./tornei.cjs');
+  { check, rulesFor, walkover } = require('./tornei.cjs');
 const Local = require('./locali.cjs');
 const { roster } = require('./motore.cjs');
 const env = process.env,
@@ -67,11 +67,17 @@ async function request(req, res) {
       if (p.startsWith('/api/')) {
         check(u, 'Accedi per continuare.', 401);
         if (p === '/api/stages')
-          return send({ stageRules: S.stageRules(), my8: S.my8(u.id), keys: S.keysFor(u.id) });
+          return send({
+            stageRules: S.stageRules(),
+            my8: S.my8(u.id),
+            costumes: S.costumes(u.id),
+            keys: S.keysFor(u.id),
+          });
         if (p === '/api/turn') return send({ ready: S.turn(u.id) });
         if (p === '/api/state')
           return send({
-            ...S.summary(u, R.active, url.searchParams.get('id')),
+            ...S.summary(u, R.active, url.searchParams.get('id'), R.playing),
+            ...(url.searchParams.get('profile') === '1' ? { profile: S.profile(u.id) } : {}),
             roster,
             openRumbles: R.openRumbles(),
             live: R.list().concat(Local.list()),
@@ -165,7 +171,7 @@ async function request(req, res) {
             [pair.m.a, pair.m.b].includes(b.winner),
           'Partita non valida.',
         );
-        R.forfeit(b.match, b.winner === pair.m.a ? [2, 0] : [0, 2], u.id);
+        R.forfeit(b.match, walkover(rulesFor(pair.t, pair.m).wins, b.winner === pair.m.a), u.id);
         return send({});
       }
       const result = S.action(u, b);

@@ -207,9 +207,266 @@ const Regia = (() => {
     telecamera(c, 0, 0, 0.91);
     c.restore();
   }
-  function costume(ch, live) {
-    if (!live || ch.id !== 'miotto') return ch;
-    return { ...ch, look: { ...ch.look, body: '#fff0cd', boot: '#f4f3fa', live: true } };
+  // I colori alternativi e gli accessori si applicano solo al disegno del singolo giocatore.
+  const premi = {
+    schmid: {
+      name: 'Match point',
+      desc: 'Fascia da tennis e completo da Wimbledon',
+      body: '#fff8e9',
+      boot: '#bdee2b',
+    },
+    cassano: {
+      name: 'Tesoro aziendale',
+      desc: 'Cilindro con euro e completo verde bilancio',
+      body: '#0c885b',
+      boot: '#eea629',
+    },
+    lescio: {
+      name: 'Sua Maestà la call',
+      desc: 'Corona con microfono silenziato e giacca viola',
+      body: '#ad49cd',
+      boot: '#ffbf31',
+    },
+    licitra: {
+      name: 'Slide da Oscar',
+      desc: 'Ciak da regista e smoking bordeaux',
+      body: '#922139',
+      boot: '#eac355',
+    },
+    mutinelli: {
+      name: 'Un minutino',
+      desc: 'Sveglia da ring e canotta fucsia',
+      body: '#ed277a',
+      boot: '#ffca32',
+    },
+    cianciosi: {
+      name: 'Modalità MVP',
+      desc: 'Alloro dorato e maglia da campione',
+      body: '#4451cc',
+      boot: '#ffbc0a',
+    },
+    razzari: {
+      name: 'Disastro evitato',
+      desc: 'Casco di emergenza e divisa ad alta visibilità',
+      body: '#ff7519',
+      boot: '#293040',
+    },
+    salsa: {
+      name: 'Corriere al tiramisù',
+      desc: 'Torta con ciliegina e felpa alla fragola',
+      body: '#ff6991',
+      boot: '#73dbda',
+    },
+    papa: {
+      name: 'Santo F24',
+      desc: 'Aureola fiscale e camicia da cerimonia',
+      body: '#7350bc',
+      boot: '#ffbc0a',
+    },
+    baldo: {
+      name: 'Après-stand',
+      desc: 'Maschera da sci e giacca color ghiacciaio',
+      body: '#20bed3',
+      boot: '#fa642d',
+    },
+    milanovski: {
+      name: 'Volume 11',
+      desc: 'Cuffie da fonico e maglia verde acido',
+      body: '#99cb26',
+      boot: '#2ec0ff',
+    },
+    rega: {
+      name: 'Re dei conti',
+      desc: 'Corona con spunta verde e polo regale',
+      body: '#c73831',
+      boot: '#ffb41c',
+    },
+    olivari: {
+      name: 'Disco di platino',
+      desc: 'Visore da DJ e felpa argentata',
+      body: '#bdc8e3',
+      boot: '#ff38b3',
+    },
+    miotto: {
+      name: 'MY8 LIVE',
+      desc: 'Cappello arancione e maglia da regia',
+      body: '#fff0cd',
+      boot: '#f4f3fa',
+    },
+  };
+  function accessorio(c, L) {
+    const id = L.premio;
+    c.save();
+    c.scale(L.headR / 100, L.headR / 100);
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    const gold = finish(c, -143, 94, ['#fff4aa', '#ffb11b', '#e38d15', '#ffe96c']);
+    const neon = finish(c, -92, 54, ['#261350', '#9b44ed', '#10dcff', '#bfffff']);
+    const stroke = (d, color, w) => path(c, d, null, color, w);
+    const gleam = (x, y) => {
+      c.save();
+      c.translate(x, y);
+      path(c, 'M0 -15L4 -4L13 0L4 4L0 15L-4 4L-13 0L-4 -4Z', white, ink, 2);
+      c.restore();
+    };
+    switch (id) {
+      case 'schmid':
+        path(c, 'M-79 -73 L-116 -102L-102 -68L-123 -55L-75 -48Z', '#86c822', ink, 5);
+        path(c, 'M-84 -76 Q-9 -102 81 -79L86 -51Q-4 -70 -87 -46Z', white, ink, 5);
+        stroke('M-80 -63 Q-10 -85 81 -66', '#21895a', 7);
+        ellipse(c, 14, -72, 21, 21, '#d7f627', 5);
+        stroke('M2 -87Q18 -76 3 -56M25 -86Q10 -75 27 -57', white, 4);
+        break;
+      case 'cassano':
+        c.rotate(-0.11);
+        path(
+          c,
+          'M-51 -75L-61 -133 Q-4 -153 66 -135 L56 -75Z',
+          finish(c, -140, 63, ['#208256', '#083832']),
+          ink,
+          6,
+        );
+        ellipse(c, 2, -134, 63, 11, '#319570', 5);
+        rect(c, -54, -104, 114, 25, 4, gold, 4);
+        ellipse(c, 2, -74, 87, 14, '#146045', 6);
+        ellipse(c, 14, -103, 26, 26, gold, 5);
+        text(c, '€', 14, -101, 37, ink);
+        gleam(-42, -134);
+        break;
+      case 'lescio':
+      case 'rega':
+        path(c, 'M-72 -64L-91 -122L-38 -98L0 -143L41 -98L92 -121L74 -62Q0 -79 -72 -64Z', gold, ink, 6);
+        for (const x of [-89, 0, 90]) ellipse(c, x, x ? -122 : -142, 8, 8, white, 4);
+        path(c, 'M-76 -84Q0 -98 77 -84L73 -61Q3 -77 -72 -61Z', gold, ink, 5);
+        ellipse(c, 4, -94, 27, 27, id === 'rega' ? '#059354' : '#cf1746', 5);
+        if (id === 'rega') stroke('M-9 -93L1 -83L18 -104', white, 8);
+        else {
+          rect(c, -1, -111, 10, 23, 5, white);
+          stroke('M-9 -96Q-8 -76 17 -90M4 -85V-79', white, 3);
+          stroke('M-12 -110L20 -78', '#9b1535', 9);
+          stroke('M-12 -110L20 -78', white, 5);
+        }
+        gleam(-57, -95);
+        break;
+      case 'licitra':
+        c.rotate(0.1);
+        rect(c, -70, -107, 147, 50, 5, ink, 5);
+        c.save();
+        c.translate(-70, -110);
+        c.rotate(-0.15);
+        rect(c, 0, -18, 147, 20, 2, white, 5);
+        for (let i = 0; i < 5; i++) stroke('M' + (10 + i * 29) + ' -15l10 14', ink, 10);
+        c.restore();
+        text(c, 'SLIDE  999', 4, -80, 24, white);
+        rect(c, -67, -103, 141, 5, 1, orange);
+        break;
+      case 'mutinelli':
+        c.translate(-55, -86);
+        c.rotate(-0.25);
+        for (const x of [-28, 28]) ellipse(c, x, -35, 19, 12, '#fc4782', 5);
+        ellipse(c, 0, 0, 45, 45, '#ffb319', 6);
+        ellipse(c, 0, 0, 36, 36, white, 4);
+        for (let i = 0; i < 12; i++) {
+          c.rotate(Math.PI / 6);
+          rect(c, -2, -33, 4, 7, 1, ink);
+        }
+        stroke('M0 -23V0L17 6', ink, 6);
+        ellipse(c, 0, 0, 5, 5, '#f6324b');
+        break;
+      case 'cianciosi':
+        for (const side of [-1, 1]) {
+          c.save();
+          c.scale(side, 1);
+          stroke('M94 -20Q102 -115 30 -120', ink, 9);
+          for (let i = 0; i < 6; i++) {
+            c.save();
+            c.translate(92 - 55 * (i / 5) ** 2, -38 - 16 * i);
+            c.rotate(0.65 - i * 0.35);
+            ellipse(c, 0, 0, 11, 24, gold, 4);
+            stroke('M0 16V-10', '#a55311', 2);
+            c.restore();
+          }
+          c.restore();
+        }
+        rect(c, -46, -100, 92, 38, 10, ink, 4);
+        text(c, 'MVP', 0, -80, 30, '#ffdc42');
+        break;
+      case 'razzari':
+        path(c, 'M-96 -64Q-88 -151 2 -144Q93 -142 100 -65Z', gold, ink, 6);
+        path(c, 'M-19 -83L-25 -145L14 -149L31 -82Z', '#ffba10', ink, 4);
+        rect(c, -105, -83, 222, 22, 10, '#ffc822', 6);
+        path(c, 'M10 -135L-9 -108H4L-1 -89L25 -119H11Z', ink);
+        gleam(-50, -109);
+        break;
+      case 'salsa':
+        c.rotate(-0.09);
+        rect(c, -70, -115, 144, 52, 10, '#cd7445', 5);
+        rect(c, -70, -96, 144, 13, 3, '#ffedb7', 3);
+        path(
+          c,
+          'M-71 -112Q-5 -139 74 -110V-96Q49 -113 43 -90Q32 -74 26 -100Q6 -110 0 -94Q-9 -82 -19 -101Q-45 -108 -51 -87Q-65 -84 -71 -112Z',
+          '#fff0e2',
+          ink,
+          4,
+        );
+        ellipse(c, 2, -129, 16, 16, '#f42049', 4);
+        stroke('M4 -140Q9 -155 24 -152', '#36742d', 5);
+        ellipse(c, -3, -135, 4, 4, white);
+        rect(c, -83, -70, 177, 12, 6, white, 5);
+        break;
+      case 'papa':
+        c.rotate(0.09);
+        c.translate(-5, -123);
+        for (const [color, w] of [
+          [ink, 21],
+          ['#ffb714', 13],
+          ['#fff5b0', 5],
+        ]) {
+          c.beginPath();
+          c.ellipse(0, 0, 79, 16, 0, 0, 2 * Math.PI);
+          c.strokeStyle = color;
+          c.lineWidth = w;
+          c.stroke();
+        }
+        gleam(62, -10);
+        gleam(-51, 16);
+        break;
+      case 'baldo':
+      case 'olivari': {
+        const snow = id === 'baldo';
+        if (snow) c.translate(0, -10);
+        const lens = 'M-89 -78 Q0 -104 95 -78 L88 -45 Q84 -29 32 -33L8 -48L-15 -32Q-75 -23 -85 -46Z';
+        path(c, lens, snow ? white : ink, ink, 7);
+        c.scale(0.89, 0.82);
+        c.translate(0, -12);
+        path(c, lens, snow ? finish(c, -85, 56, ['#432380', '#fe7246', '#ffd572']) : neon, ink, 4);
+        if (snow) stroke('M-47 -78L-78 -47M-23 -81L-62 -40M74 -72L54 -52', white, 6);
+        else
+          for (let j = 0; j < 15; j++)
+            rect(c, -70 + j * 11, -64, 6, 5 + Math.abs(Math.sin(j)) * 14, 2, '#efffff');
+        break;
+      }
+      case 'milanovski':
+        stroke('M-94 -24Q-104 -133 0 -131Q96 -132 97 -20', ink, 23);
+        stroke('M-94 -24Q-104 -133 0 -131Q96 -132 97 -20', '#78d704', 10);
+        for (const x of [-95, 95]) {
+          rect(c, x - 20, -52, 40, 77, 18, ink, 5);
+          rect(c, x - 15, -46, 30, 65, 13, '#c7fd28', 4);
+          text(c, '11', x, -14, 22, ink);
+        }
+        break;
+    }
+    c.restore();
   }
-  return { casco, maglia, telecamera, fan, costume };
+  const looks = new WeakMap();
+  function costume(ch, live) {
+    if (!live || !premi[ch.id]) return ch;
+    if (!looks.has(ch)) {
+      const { body, boot } = premi[ch.id];
+      const arm = ch.look.arm === ch.look.body ? body : ch.look.arm;
+      looks.set(ch, { ...ch, look: { ...ch.look, body, arm, boot, live: true, premio: ch.id } });
+    }
+    return looks.get(ch);
+  }
+  return { casco, maglia, telecamera, fan, costume, premi, accessorio };
 })();

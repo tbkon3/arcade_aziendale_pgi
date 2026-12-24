@@ -100,6 +100,9 @@ class Rissa {
       think: 0,
       mp: 24,
       kills: 0,
+      dmg: 0,
+      ults: 0,
+      blocks: 0,
       dir: i % 2 ? -1 : 1,
       wait: 0,
       stun: 0,
@@ -151,6 +154,8 @@ class Rissa {
     if ((ultimate ? b.protected : b.inv) > 0 || b.dead || this.time < b.enter + SHIELD) return;
     const guarded = b.guard && !ultimate;
     const power = Math.round(base * (a.uid ? 1 : ultimate ? 0.72 : 0.82) * (guarded ? 0.15 : 1));
+    a.dmg += Math.min(power, b.hp);
+    if (guarded) b.blocks++;
     b.hp = Math.max(0, b.hp - power);
     b.mp = Math.min(100, b.mp + Math.ceil(power * 0.29));
     b.v = Math.sign(b.x - a.x || a.dir) * force * (guarded ? 0.35 : 1);
@@ -300,6 +305,7 @@ class Rissa {
       f.wait = length;
       if (type === 'ult') {
         f.mp = 0;
+        f.ults++;
         f.protected = f.inv = 25;
       }
       this.event(f, type, f.dir);

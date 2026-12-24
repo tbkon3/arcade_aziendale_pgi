@@ -65,8 +65,8 @@
   target.value = String(COLLEGHI.findIndex((c) => c.id === 'olivari'));
   const invitato = () => COLLEGHI[+target.value];
   target.onchange = () => select(S.ci);
-  let live = false;
-  const ch = () => Regia.costume(COLLEGHI[S.ci], live);
+  const prove = new Set();
+  const ch = () => Regia.costume(COLLEGHI[S.ci], prove.has(S.ci));
   const sc = () => (ch().scale || 1) * 1.3;
   const st = () => ch().stats;
 
@@ -426,15 +426,8 @@
       c.fillStyle = '#000';
       c.fill();
     },
-    pc(c) {
-      rr(c, -18, -27, 36, 54, 3);
-      fs(c, '#d8d2c0', 3);
-      c.fillStyle = '#9a9484';
-      c.fillRect(-12, -20, 24, 5);
-      c.fillRect(-12, -12, 24, 5);
-      circ(c, 8, 18, 3);
-      c.fillStyle = '#3cff6a';
-      c.fill();
+    notebook(c, p) {
+      Effetti.notebook(c, p);
     },
     envelope(c) {
       rr(c, -20, -14, 40, 28, 3);
@@ -474,9 +467,6 @@
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillText(p.txt, 0, 1);
-    },
-    panel(c, p) {
-      Fiera.stand(c, p);
     },
     wave(c, p) {
       Effetti.onda(c, p);
@@ -953,7 +943,7 @@
           y: h.y,
           x0: h.x,
           vx: 14,
-          vr: pc ? 0.25 : 0.5,
+          vr: pc ? 0 : 0.5,
           r: 24,
           dmg: pc ? 70 : 55,
           ret: true,
@@ -961,9 +951,10 @@
             ? { heavy: true, word: 'CTRL+ALT+CANC!', wcol: '#3cff6a' }
             : { word: 'SCRATCH!', wcol: '#ff3d6e' },
           update: boomerang,
-          draw: drawWith(pc ? 'pc' : 'vinyl'),
+          draw: drawWith(pc ? 'notebook' : 'vinyl'),
         });
-        if (pc) S.fx.text('UN PC?!', F.x + 80, GROUND - 260, { size: 34, color: '#ffffff', life: 40 });
+        if (pc)
+          S.fx.text('UN NOTEBOOK?!', F.x + 80, GROUND - 260, { size: 34, color: '#ffffff', life: 40 });
       }),
   };
 
@@ -1011,63 +1002,7 @@
         return t > 180;
       },
     },
-    cassano: {
-      pose: 'raise',
-      update(t) {
-        if (t === 1) {
-          this.sh = fob({
-            layer: 'front',
-            x: D.x - 190,
-            y: -300,
-            vy: 0,
-            red: 0,
-            landed: false,
-            life: 999,
-            draw(c, o) {
-              rr(c, o.x, o.y, 380, 270, 6);
-              fs(c, '#ffffff', 5);
-              c.fillStyle = '#1e7a46';
-              c.fillRect(o.x + 3, o.y + 3, 374, 30);
-              c.fillStyle = '#fff';
-              c.font = '20px Impact, sans-serif';
-              c.textAlign = 'left';
-              c.fillText('BUDGET_2026_FINALE_v7.xlsx', o.x + 12, o.y + 25);
-              for (let r = 0; r < 6; r++)
-                for (let q = 0; q < 6; q++) {
-                  const i = r * 6 + q,
-                    x = o.x + 12 + q * 60,
-                    y = o.y + 44 + r * 36;
-                  c.fillStyle = i < o.red ? '#ff6a5a' : '#eef3ee';
-                  c.fillRect(x, y, 56, 32);
-                  c.fillStyle = OUT;
-                  c.font = 'bold 13px Arial';
-                  c.textAlign = 'center';
-                  c.fillText(i < o.red ? '-' + (((i * 37) % 900) + 100) : '0', x + 28, y + 21);
-                }
-            },
-          });
-        }
-        const o = this.sh;
-        if (t < 55) {
-          o.y += (-40 - o.y) * 0.12;
-          if (t % 2 === 0) o.red++;
-          if (t % 6 === 0) sfx('tick');
-        } else if (!o.landed) {
-          o.vy += 1.6;
-          o.y += o.vy;
-          if (o.y + 270 >= GROUND + 10) {
-            o.y = GROUND + 10 - 270;
-            o.landed = true;
-            hit(220, { heavy: true, word: 'BUDGET: 0 €', wcol: '#ff6a5a', launch: 10, kb: 14 });
-            S.shake = 1;
-            sfx('quake');
-            S.fx.debris(D.x, GROUND - 20, 20, '#eef3ee');
-            o.life = o.t + 60;
-          }
-        }
-        return t > 150;
-      },
-    },
+    cassano: Bilancio.mossa({ D, fob, hit, sfx, S, training: true, top: () => 96 * badgeScale + 14 }),
     lescio: {
       pose: 'blast',
       update(t) {
@@ -1404,57 +1339,7 @@
         return t > 200;
       },
     },
-    baldo: {
-      pose: 'raise',
-      update(t) {
-        if (t === 1)
-          fob({
-            layer: 'back',
-            life: 180,
-            draw(c, o) {
-              Fiera.montagna(c, o.t);
-            },
-          });
-        const cols = ['#d6343c', '#2a8c8c', '#2f5fe0', '#f2b705', '#8a3dc9'];
-        rain(t, 7, 24, 108, (i) => {
-          shot({
-            x: -60,
-            y: GROUND,
-            vx: 17,
-            vr: 0,
-            rot: rand(-0.15, 0.15),
-            r: 40,
-            dmg: 16,
-            col: cols[i % 5],
-            hit: { word: false, stop: 1 },
-            update(p) {
-              p.x += p.vx;
-              p.rot = Math.sin(p.t * 0.4) * 0.15;
-              if (p.t % 2 === 0) S.fx.dust(p.x - 30, GROUND, 1);
-            },
-            draw: drawWith('panel'),
-          });
-          sfx('whoosh');
-        });
-        if (t === 120)
-          shot({
-            x: -100,
-            y: GROUND,
-            vx: 20,
-            s: 2.2,
-            r: 70,
-            dmg: 80,
-            col: '#d6343c',
-            hit: { heavy: true, launch: 13, word: 'VALANGA DI STAND!', wcol: '#ffffff' },
-            update(p) {
-              p.x += p.vx;
-              S.fx.dust(p.x - 40, GROUND, 2);
-            },
-            draw: drawWith('panel'),
-          });
-        return t > 190;
-      },
-    },
+    baldo: Fiera.valanga({ D, fob, hit, sfx, S, training: true }),
     milanovski: {
       pose: 'blast',
       update(t) {
@@ -1646,7 +1531,7 @@
         }
         if (t === 81) {
           S.cine = null;
-          if (c.id === 'mutinelli') S.bubble = null;
+          if (['mutinelli', 'cassano', 'baldo'].includes(c.id)) S.bubble = null;
         }
         return U.update(t - 80);
       },
@@ -2337,10 +2222,9 @@
   const skin = document.createElement('button');
   skin.type = 'button';
   skin.className = 'mv';
-  skin.textContent = 'Prova costume MY8 LIVE';
   skin.onclick = () => {
-    live = !live;
-    skin.textContent = live ? 'Rimetti le cuffie' : 'Prova costume MY8 LIVE';
+    if (prove.has(S.ci)) prove.delete(S.ci);
+    else prove.add(S.ci);
     select(S.ci);
   };
   movesEl.before(skin);
@@ -2364,7 +2248,10 @@
       'aria-label',
       training ? 'Barbara contro ' + invitato().name : 'Palestra contro la stampante',
     );
-    skin.style.display = ch().id === 'miotto' ? 'flex' : 'none';
+    skin.textContent = prove.has(S.ci)
+      ? 'Rimetti il costume base'
+      : 'Prova costume · ' + Regia.premi[ch().id].name;
+    skin.setAttribute('aria-pressed', String(prove.has(S.ci)));
     S.queue = [];
     S.cur = null;
     S.projs = [];
@@ -2499,7 +2386,11 @@
   }
   new ResizeObserver(fit).observe(cv);
   fit();
-  select(0);
+  const params = new URLSearchParams(location.search);
+  const pick = Number(params.get('pick'));
+  const initial = Number.isInteger(pick) && COLLEGHI[pick] ? pick : 0;
+  if (params.get('costume') === '1') prove.add(initial);
+  select(initial);
   let last = performance.now(),
     acc = 0;
   function loop(now) {

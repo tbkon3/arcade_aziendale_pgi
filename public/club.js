@@ -101,12 +101,113 @@ function home() {
  <button class="tile" data-action="rumble" style="--tint:#ff9149">${tag('Fino a ' + COLLEGHI.length + ' sul ring')}<div class="art trio">${faceTag(7)}${faceTag(2, true)}${faceTag(6, false, 'attack')}</div><div class="cap"><h2>Rissa in ufficio</h2><i class="arrow">→</i><p>Scegli posti LAN, bot e ingressi. Vince l’ultimo in piedi.</p></div></button>
  </div>${rumbles()}${data.live.length ? '<div class="section between"><h2>In diretta</h2><a href="#diretta" class="link">Tutte le dirette →</a></div>' + liveRows(data.live.slice(0, 2)) : ''}<div class="between section"><h2>Tornei in ufficio</h2><a href="#tornei" class="link">Tutti i tornei →</a></div>${events(data.events.filter((t) => !['done', 'cancel'].includes(t.phase)).slice(0, 3))}`;
 }
+function guardaroba() {
+  const n = data.costumes.filter((r) => r.count === 3).length;
+  return `<section class="wardrobe">
+    <div class="between"><h2>Sfide costume</h2><strong>${n} / ${COLLEGHI.length} sbloccati</strong></div>
+    <p>Completa <b>3 incontri</b> con ciascun personaggio. Vale anche una sconfitta. Gioca in rete o come giocatore 1 contro il PC o sulla stessa tastiera. In palestra puoi provare tutti i costumi, senza fare punti.</p>
+    <div class="costume-grid">${ordineLottatori
+      .map((i) => {
+        const ch = COLLEGHI[i],
+          prize = Regia.premi[ch.id],
+          { count, live } = data.costumes[i];
+        return `<article class="costume-card ${live ? 'equipped' : ''}">
+      <div class="costume-art" style="--cloth:${prize.body}">${faceTag(i, false, 'win', true)}</div>
+      <div class="costume-copy"><div class="eyebrow">${esc(ch.who)} · ${count}/3</div>
+      <h3>${esc(prize.name)}</h3><p>${esc(prize.desc)}</p>
+      <div class="stamps" aria-hidden="true">${[1, 2, 3].map((k) => '<i class="' + (k <= count ? 'stamp' : '') + '"></i>').join('')}</div>
+      ${count === 3 ? cmd(live ? 'Costume base' : 'Indossa', 'costume', 'chip', i) : `<a class="link" href="/ufficio/mosse.html?pick=${i}&amp;costume=1">Prova in palestra →</a>`}
+      </div></article>`;
+      })
+      .join('')}</div></section>`;
+}
+let profileFrame = 0;
+function animateProfile() {
+  cancelAnimationFrame(profileFrame);
+  const cv = $('#profile-fighter');
+  if (!cv) return;
+  const i = data.me.avatar;
+  const ch = Regia.costume(COLLEGHI[i], data.costumes[i].live);
+  const ctx = cv.getContext('2d'),
+    start = performance.now();
+  const jokes = [
+    ch.lines.taunt,
+    'La pausa caffè è uno sport di contatto.',
+    ch.lines.win,
+    'Ho messo il KO in calendario.',
+    ch.lines.pick,
+  ];
+  let at = 0,
+    burst = -2000,
+    last = -100;
+  const quip = $('.quip');
+  quip.textContent = jokes[0];
+  $('#tease').onclick = () => {
+    burst = performance.now();
+    quip.textContent = jokes[++at % jokes.length];
+    if (!Movimento.calm)
+      quip.animate(
+        [
+          { transform: 'scale(.72) rotate(-8deg)' },
+          { transform: 'scale(1.08)' },
+          { transform: 'rotate(-4deg)' },
+        ],
+        { duration: 320 },
+      );
+  };
+  let counted = false;
+  const scores = Array.from(document.querySelectorAll('.highscores b'), (b) => [
+    b,
+    parseInt(b.textContent),
+    b.textContent.includes('%') ? '%' : '',
+  ]);
+  function draw(now) {
+    if (!cv.isConnected) return;
+    const still = Movimento.calm;
+    if (!still) profileFrame = requestAnimationFrame(draw);
+    if (!still && now - last < 32) return;
+    last = now;
+    const elapsed = now - start;
+    if (!counted)
+      for (const [el, n, suffix] of scores)
+        if (Number.isFinite(n))
+          el.textContent =
+            Math.round(n * (still ? 1 : 1 - Math.max(0, 1 - elapsed / 850) ** 3)) + suffix;
+    counted = still || elapsed >= 850;
+    if (!still && (document.hidden || cv.getBoundingClientRect().bottom < 0)) return;
+    const t = still ? 0 : elapsed / 340;
+    const hop = still ? 0 : Math.sin(Math.PI * Math.min(1, Math.max(0, now - burst) / 600));
+    const a = Math.sin(t);
+    const pose = {
+      fl: [0.34 + hop * 0.27, -0.32],
+      bl: [-0.37, -0.14],
+      fa: [0.54 + hop * 1.1, 1.98 - hop * 1.75],
+      ba: [1.36 + 0.2 * a + hop * 0.6, 1.32 - hop * 0.9],
+      lean: 0.04 * a + 0.1 * hop,
+      tilt: 0.07 * Math.cos(t * 1.6),
+      sy: 1 + 0.018 * a,
+    };
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.clearRect(0, 0, 320, 320);
+    ctx.beginPath();
+    ctx.ellipse(158, 294, 80 - 18 * hop, 11, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#14141477';
+    ctx.fill();
+    ctx.save();
+    ctx.translate(162, 290 - 30 * hop);
+    ctx.scale(-1, 1);
+    drawBody(ctx, ch, pose, { expr: hop > 0.08 ? 'win' : 'normal', time: t * 20 });
+    ctx.restore();
+  }
+  draw(start);
+}
 function history() {
   const { me: m, totals: t, history: h } = data;
   return `<div class="intro between"><h1>Il mio profilo</h1>${cmd('Esci', 'logout', 'secondary')}</div>
- <div class="panel profile">${faceTag(m.avatar)}<div><p class="eyebrow">${m.admin ? 'Amministratore' : 'Giocatore'} · dal ${date(m.created)}</p><h2>${esc(m.name)}</h2><p>${t.played} incontri in rete · ${t.wins} vittorie · ${data.events.filter((t) => t.champion === m.id).length} tornei vinti</p></div>${cmd('Modifica profilo', 'profile', 'primary')}</div>
+ <div class="profile-show"><div class="profile-info"><p class="eyebrow">${m.admin ? 'Amministratore' : 'Giocatore'} · dal ${date(m.created)}</p><h2>${esc(m.name)}</h2><p>${t.played} incontri in rete · ${t.wins} vittorie · ${data.events.filter((t) => t.champion === m.id).length} tornei vinti</p><div class="actions">${cmd('Modifica profilo', 'profile', 'primary')}<button id="tease" class="secondary">Provoca!</button></div></div><div class="quip" aria-live="polite"></div><canvas id="profile-fighter" aria-label="${esc(COLLEGHI[m.avatar].name)}" width="640" height="640"></canvas></div>
  <div class="panel between"><div><p class="eyebrow">Comandi</p><h3>Tastiera</h3><p>Salva sul profilo i comandi per te e per chi gioca sul tuo PC.</p></div>${cmd('Personalizza tasti', 'keys', 'secondary')}</div>
- <div class="panel between"><div><p class="eyebrow">Costume · Miotto</p><h3>MY8 LIVE · ${data.my8.count}/3</h3><p>${data.my8.count < 3 ? 'Completa tre incontri con MY8 per avere il cappello arancione. Vale anche l’allenamento come giocatore 1.' : data.my8.live ? 'In uso · Cappellone e visiera' : 'In uso · Cuffie da regia'}</p></div>${data.my8.count === 3 ? cmd(data.my8.live ? 'Indossa le cuffie' : 'Indossa il cappello', 'costume', 'secondary') : ''}</div>
+ ${data.profile ? statistics() : ''}
+ ${guardaroba()}
  ${playing()}<h2 class="section">Ultimi incontri in rete</h2><div class="panel">${h.length ? `<div class="scroll"><table><thead><tr><th>Data</th><th>Evento</th><th>Risultato</th><th>Esito</th></tr></thead><tbody>${h.map((e) => `<tr><td>${date(e.at)}</td><td>${esc(e.title)}</td><td>${esc(e.result)}</td><td class="${e.won ? 'green' : ''}"><b>${e.won ? 'Vittoria' : 'Sconfitta'}</b></td></tr>`).join('')}</tbody></table></div>` : '<p>Ancora nessun incontro in rete. Sfida un collega per iniziare!</p>'}<p class="fine">Le sfide al PC e sulla stessa tastiera sono allenamenti e non contano nello storico.</p></div>`;
 }
 function listPage(admin) {
@@ -116,6 +217,92 @@ function listPage(admin) {
  ${admin ? `<div class="panel between"><div><h3>Scenari</h3><p>Assegna uno sfondo fisso o lascia la scelta ai giocatori. Puoi usare regole diverse per ogni torneo.</p></div>${cmd('Configura scenari', 'stageRules', 'secondary')}</div>` : ''}
  <h2 class="section">In programma e in corso</h2>${events(data.events.filter((t) => !ended(t)))}
  ${data.events.some(ended) ? '<h2 class="section">Archivio</h2>' + events(data.events.filter(ended)) : ''}`;
+}
+function fighterRow(t, m, uid, i) {
+  const chosen = m.fighters?.[i],
+    ch = COLLEGHI[chosen?.pick];
+  const bye = m.state === 'bye' && i === 1;
+  const won = uid && uid === m.winner;
+  const name = bye ? 'Passaggio libero' : !uid ? 'Da definire' : chosen ? esc(chosen.name) : nameOf(uid);
+  const title = ch
+    ? esc(ch.short)
+    : bye
+      ? ''
+      : !uid
+        ? 'In attesa del vincitore'
+        : m.state === 'done'
+          ? 'Scelta non registrata'
+          : m.state === 'bye'
+            ? 'Passa il turno'
+            : t.phase === 'cancel'
+              ? 'Annullata'
+              : 'Scelta in partita';
+  return `<div class="contender ${won ? 'advanced' : ''} ${!uid ? 'pending' : ''}">
+    <div class="mug">${ch ? faceTag(chosen.pick, !!i, won ? 'win' : m.state === 'done' ? 'hit' : 'normal', chosen.live) : bye ? '–' : '?'}</div>
+    <div class="player-name"><strong>${name}</strong><span>${title}</span></div>
+    <b class="points">${m.score?.[i] ?? m.liveScore?.[i] ?? (won ? '✓' : '–')}</b></div>`;
+}
+function cupBanner(t) {
+  const games = t.matches.filter((m) => m.state !== 'bye');
+  const done = games.filter((m) => m.state === 'done').length;
+  const groups = t.phase === 'groups';
+  const sub =
+    t.phase === 'done'
+      ? 'Sipario! Chi offre il caffè?'
+      : groups
+        ? 'Chi passa il girone evita la riunione.'
+        : 'Una sconfitta e si torna in call.';
+  return `<header class="cup-banner">
+  <div><p>${groups ? 'Qualificazioni' : t.phase === 'done' ? 'Torneo concluso' : 'Eliminazione diretta'} · ${t.players.length} giocatori</p>
+  <h1>${esc(t.name)}</h1>
+  <div class="cup-meter"><div role="progressbar" aria-label="Incontri conclusi" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${games.length}"><i style="width:${(100 * done) / games.length}%"></i></div>
+  <b>${done} / ${games.length} ${groups ? 'nei gironi' : 'incontri'}</b></div></div>
+  <div class="cup-hero"><strong>${sub}</strong><img src="/trofeo.svg" alt=""></div>
+  </header>`;
+}
+function statistics() {
+  const { online: o, practice: p, cups, modes, fighters, trainingFighters } = data.profile;
+  const fmt = (n) => n.toLocaleString('it-IT');
+  const titles = {
+    tournament: 'Tornei',
+    duel: 'Duelli LAN',
+    rumble: 'Rissa',
+    cpu: 'PC · allenamento',
+    local: 'Tastiera · allenamento',
+  };
+  const row = (name, s, arena = false) =>
+    `<tr><td><b>${name}</b></td><td>${s.played}</td><td>${s.wins}</td><td>${s.played - s.wins}</td><td>${Math.round((s.wins * 100) / s.played)}%</td><td>${arena ? '–' : s.rounds + ' / ' + s.against}</td><td>${fmt(s.dmg)}</td><td>${s.blocks}</td><td>${s.ults}</td><td>${arena ? '–' : s.maxCombo}</td><td>${s.kills}</td><td>${arena ? '–' : fmt(s.points)}</td></tr>`;
+  const table = (label, content) =>
+    `<div class="scroll"><table><thead><tr><th>${label}</th><th>Match</th><th>V</th><th>P</th><th>Vittorie</th><th>Round V / P</th><th>Danni</th><th>Parate</th><th>Super</th><th>Combo max</th><th>KO rissa</th><th>Punti</th></tr></thead><tbody>${content}</tbody></table></div>`;
+  const byFighter = (fighters) =>
+    Object.entries(fighters)
+      .sort((a, b) => b[1].played - a[1].played)
+      .map(([i, s]) => row(esc(COLLEGHI[i].short), s))
+      .join('');
+  return `<section class="panel records"><h3>Il mio palmarès</h3>
+    <div class="highscores">${[
+      [o.played ? Math.round((o.wins * 100) / o.played) + '%' : '–', 'Vittorie LAN'],
+      [o.maxCombo, 'Combo record'],
+      [o.ults, 'Super in rete'],
+      [o.kills, 'KO in rissa'],
+      [cups.filter((c) => c.place).length, 'Podi'],
+      [p.played, 'Allenamenti'],
+    ]
+      .map(([n, s]) => `<div><b>${n}</b>${s}</div>`)
+      .join('')}</div>
+    ${
+      o.played || p.played
+        ? `<details><summary>Statistiche per modalità e lottatore</summary>${table(
+            'Modalità',
+            Object.keys(titles)
+              .map((k) => (modes[k] ? row(titles[k], modes[k], k === 'rumble') : ''))
+              .join(''),
+          )}
+    ${Object.keys(fighters).length ? table('Lottatore in rete', byFighter(fighters)) : ''}${p.played ? table('Lottatore in allenamento', byFighter(trainingFighters)) : ''}<p class="fine">V = vittorie, P = sconfitte. I vecchi risultati contano nel totale. Le statistiche di combattimento e i costumi sono disponibili dagli incontri registrati con questa versione. Gli allenamenti sono separati.</p></details>`
+        : ''
+    }
+    ${cups.length ? `<details open><summary>Tornei e piazzamenti</summary>${cups.map((x) => `<a class="cup-record" href="#tornei/${x.id}"><b>${esc(x.name)}</b><span>${x.place ? x.place + '° posto' : x.phase === 'done' ? 'Eliminato' : phaseLabel[x.phase]} · ${x.wins} V / ${x.played - x.wins} P · Round ${x.rounds}–${x.against}</span>${x.standing ? `<span>Girone ${x.group} · ${x.rank}° · ${x.standing.w} V / ${x.standing.l} P · Diretti vinti ${x.standing.h} · Diff. round ${x.standing.d}</span>` : ''}</a>`).join('')}</details>` : ''}
+  </section>`;
 }
 function matchBox(t, m) {
   const mine = t.mine.includes(m.id),
@@ -135,8 +322,8 @@ function matchBox(t, m) {
           : t.phase === 'cancel'
             ? 'Annullata'
             : 'In attesa';
-  return `<article class="match ${mine ? 'mine' : ''}"><small>${m.group ? 'Giornata ' + m.round + ' · ' : ''}${label}</small>${[m.a, m.b].map((p, i) => `<div class="between ${p && p === m.winner ? 'rank' : ''}"><span>${bye && i ? '—' : nameOf(p)}</span><b>${m.score?.[i] ?? ''}</b></div>`).join('')}
- ${ready ? `<div class="actions">${mine ? `<a class="chip" href="${roomUrl(m.id)}">Entra →</a>` : ''}${m.live ? `<a class="chip" href="${roomUrl(m.id)}&watch=1">Guarda</a>` : ''}${cmd('Copia link', 'copy', 'chip', m.id)}${data.me.admin ? cmd('Gestisci', 'forfeit', 'chip', m.id) : ''}</div>` : ''}</article>`;
+  return `<article data-game="${m.id}" class="match ${mine ? 'mine' : ''} ${m.live ? 'on-air' : done ? 'played' : ready ? 'available' : 'waiting'}"><small title="Round necessari per vincere"><b>${m.group ? 'Giornata ' + m.round : 'Match ' + (m.index + 1)} · ${m.target ?? 2} round</b><em>${label}</em></small>${[m.a, m.b].map((p, i) => fighterRow(t, m, p, i)).join('')}
+ ${ready ? `<div class="actions">${mine ? `<a class="chip" href="${roomUrl(m.id)}">Entra →</a>` : ''} ${m.live && t.rules?.spectators !== false ? `<a class="chip" href="${roomUrl(m.id)}&watch=1">Guarda</a>` : ''}${cmd('Copia link', 'copy', 'chip', m.id)}${data.me.admin ? cmd('Gestisci', 'forfeit', 'chip', m.id) : ''}</div>` : ''}</article>`;
 }
 function detail(t) {
   if (!t?.matches) return '<p class="intro">Torneo non trovato.</p>';
@@ -152,19 +339,18 @@ function detail(t) {
       (
         rows,
         i,
-      ) => `<section class="panel"><div class="between"><h3>Girone ${i + 1}</h3><span class="fine">Passano i primi ${t.pass}</span></div>
- <div class="scroll"><table><thead><tr><th>#</th><th>Giocatore</th><th>Giocate</th><th>Vinte</th><th>Perse</th><th>Scontri diretti vinti</th><th>Diff. round</th></tr></thead>
- <tbody>${rows.map((r, j) => `<tr class="${j < t.pass ? 'qualified' : ''} ${me === r.id ? 'me' : ''}"><td>${j + 1}</td><td>${nameOf(r.id)}</td><td>${r.w + r.l}</td><td>${r.w}</td><td>${r.l}</td><td>${r.h}</td><td>${r.d > 0 ? '+' : ''}${r.d}</td></tr>`).join('')}</tbody></table></div>
+      ) => `<section class="panel group-stage"><div class="between"><h3>Girone ${i + 1}</h3><span class="fine">Passano i primi ${t.pass}</span></div>
+ <div class="scroll"><table><thead><tr><th>#</th><th>Giocatore</th><th>Ultima scelta</th><th>Giocate</th><th>Vinte</th><th>Perse</th><th>Scontri diretti vinti</th><th>Diff. round</th></tr></thead>
+ <tbody>${rows.map((r, j) => `<tr data-standing="${r.id}" class="${j < t.pass ? 'qualified' : ''} ${me === r.id ? 'me' : ''}"><td>${j + 1}</td><td>${nameOf(r.id)}</td><td>${lastFighter(t, r.id)}</td><td>${r.w + r.l}</td><td>${r.w}</td><td>${r.l}</td><td>${r.h}</td><td>${r.d > 0 ? '+' : ''}${r.d}</td></tr>`).join('')}</tbody></table></div>
  <div class="matches">${t.matches
    .filter((m) => m.group === i + 1)
    .map((m) => matchBox(t, m))
    .join('')}</div></section>`,
     )
     .join('');
-  return `<div class="details stack"><div class="between"><a class="link" href="#tornei">← Tornei</a>${cmd('Copia link del torneo', 'share')}</div><div>${statusTag(t)}</div><h1>${esc(t.name)}</h1>
- <p>${typeName(t)} · ${t.players.length}/${t.limit} iscritti · Vince chi conquista due round.</p>
- ${!['cancel', 'done'].includes(t.phase) ? `<p><b>Scenari</b> · ${esc(stageRuleName(t.stageRule === 'inherit' || !t.stageRule ? data.stageRules.tournament : t.stageRule))}</p>` : ''}
- ${t.kind === 'groups' ? `<p>Gironi bilanciati fino a ${t.size} persone, sola andata. Si qualificano ${t.pass} per girone. A parità di vittorie contano gli scontri fra i pari merito, poi la differenza round e infine l’ordine del sorteggio iniziale.</p>` : ''}
+  return `<div class="details stack"><div class="between"><a class="link" href="#tornei">← Tornei</a>${cmd('Copia link del torneo', 'share')}</div>${t.matches.length && t.phase !== 'cancel' ? cupBanner(t) : '<div>' + statusTag(t) + '</div><h1>' + esc(t.name) + '</h1>'}
+ ${ruleSummary(t)}
+ ${t.kind === 'groups' ? `<p>Gironi bilanciati fino a ${t.size} persone, ${t.rules?.returnGames ? 'andata e ritorno' : 'sola andata'}. Si qualificano ${t.pass} per girone. A parità di vittorie contano gli scontri fra i pari merito, poi la differenza round e infine l’ordine iniziale.</p>` : ''}
  <div class="actions">${open ? (joined ? cmd('Ritira iscrizione', 'withdraw', 'secondary') : cmd('Iscriviti', 'enroll', 'primary')) : ''}
  ${a && open ? cmd('Avvia torneo', 'begin', 'primary') + cmd('Modifica', 'edit', 'secondary') : ''}
  ${a && !['cancel', 'done'].includes(t.phase) ? cmd('Annulla torneo', 'cancel', 'danger') : ''}</div></div>
@@ -173,27 +359,85 @@ function detail(t) {
  ${open ? `<section class="panel stack"><h3>Iscritti</h3><div class="row">${t.players.map((k) => `<span class="person">${faceTag(data.users.find((u) => u.id === k).avatar)}${nameOf(k)}${a ? cmd('×', 'remove', 'remove', k) : ''}</span>`).join('') || 'Ancora nessun iscritto.'}</div></section>` : ''}
  ${
    knock.length
-     ? `<h2 class="section">Tabellone</h2><div class="scroll"><div class="bracket">${Array.from(
+     ? `<h2 class="section">Tabellone</h2><div class="round-buttons" hidden></div><div class="scroll"><div class="bracket">${Array.from(
          { length: max },
          (_, i) =>
            `<div class="round"><h3>${['Finale', 'Semifinali', 'Quarti', 'Ottavi', 'Sedicesimi', 'Trentaduesimi'][max - i - 1]}</h3>${knock
              .filter((m) => m.round === i + 1)
-             .map((m) => '<div class="node">' + matchBox(t, m) + '</div>')
+             .map(
+               (m) =>
+                 '<div class="node' +
+                 (m.state === 'done' || m.state === 'bye' ? ' completed' : '') +
+                 '">' +
+                 matchBox(t, m) +
+                 '</div>',
+             )
              .join('')}</div>`,
        ).join('')}</div></div>`
      : ''
  }
  ${groups ? '<h2 class="section">Qualificazioni</h2>' + groups : ''}`;
 }
+let roundLayout;
+function refreshBracket(oldRows, oldGames) {
+  roundLayout?.disconnect();
+  const bar = $('.round-buttons');
+  if (bar) {
+    const board = $('.bracket'),
+      port = board.parentElement;
+    for (const round of board.children) {
+      const button = document.createElement('button');
+      button.className = 'chip';
+      button.textContent = round.firstElementChild.textContent;
+      button.onclick = () =>
+        port.scrollBy({
+          left: round.getBoundingClientRect().left - port.getBoundingClientRect().left - 2,
+          behavior: Movimento.calm ? 'instant' : 'smooth',
+        });
+      bar.append(button);
+    }
+    roundLayout = new ResizeObserver(() => {
+      bar.hidden = port.scrollWidth <= port.clientWidth + 3;
+    });
+    roundLayout.observe(port);
+  }
+  if (Movimento.calm) return;
+  for (const row of document.querySelectorAll('[data-standing]')) {
+    const y = oldRows.get(row.dataset.standing);
+    if (y != null) {
+      const dy = y - row.getBoundingClientRect().y;
+      if (dy && Math.abs(dy) < 540)
+        row.animate(
+          [{ transform: 'translateY(' + dy + 'px)', background: '#ffbd75' }, { transform: 'none' }],
+          { duration: 570, easing: 'ease-out' },
+        );
+    }
+  }
+  for (const node of document.querySelectorAll('.played[data-game]')) {
+    if (oldGames.has(node.dataset.game)) node.classList.add('new-win');
+  }
+}
 async function refresh(force = false) {
   const token = ++requestId,
     [page = 'gioca', key] = route();
   try {
-    const next = await api('state?id=' + encodeURIComponent(key || ''));
+    const next = await api(
+      'state?id=' + encodeURIComponent(key || '') + (page === 'profilo' ? '&profile=1' : ''),
+    );
     if (token !== requestId) return;
     const fingerprint = JSON.stringify(next) + location.hash;
     if (!force && previous === fingerprint) return;
     const scroll = [...document.querySelectorAll('.scroll')].map((e) => e.scrollLeft);
+    const oldRows = new Map(
+      [...document.querySelectorAll('[data-standing]')].map((r) => [
+        r.dataset.standing,
+        r.getBoundingClientRect().y,
+      ]),
+    );
+    const oldGames = new Set(
+      [...document.querySelectorAll('[data-game]:not(.played)')].map((n) => n.dataset.game),
+    );
+    const details = [...document.querySelectorAll('#main details')].map((d) => d.open);
     previous = fingerprint;
     const wasPlaying = data?.events.some((t) => t.id === key && ['ko', 'groups'].includes(t.phase));
     data = next;
@@ -213,6 +457,12 @@ async function refresh(force = false) {
               : home();
     portraits($('#top'));
     portraits($('#main'));
+    animateProfile();
+    if (!force)
+      document.querySelectorAll('#main details').forEach((el, i) => {
+        if (i < details.length) el.open = details[i];
+      });
+    refreshBracket(oldRows, oldGames);
     const awards = page === 'tornei' && next.events.find((t) => t.id === key)?.awards;
     if (awards && wasPlaying) Premi.show({ awards });
     if (!force) document.querySelectorAll('.scroll').forEach((e, i) => (e.scrollLeft = scroll[i] || 0));
@@ -263,13 +513,61 @@ function editStageRules() {
     manage({ action: 'stageRules', stageRules: Object.fromEntries(new FormData(e.target)) });
   };
 }
+function tournamentFields(r = {}) {
+  const best = (name, label, inherit = true) =>
+    `<label>${label}<select data-rule name="${name}">${inherit ? '<option value="0">Come base</option>' : ''}${[1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${(r[name] ?? (inherit ? 0 : 2)) === n ? 'selected' : ''}>${n} ${n === 1 ? 'vittoria · secco' : 'vittorie su ' + (2 * n - 1)}</option>`).join('')}</select></label>`;
+  const num = (key, label, min, max, value) =>
+    `<label>${label}<input required data-rule type="number" name="${key}" min="${min}" max="${max}" value="${r[key] ?? value}"></label>`;
+  const toggle = (key, label, yes = true) =>
+    `<label class="rule-toggle"><input data-rule type="checkbox" name="${key}" ${(r[key] ?? yes) ? 'checked' : ''}>${label}</label>`;
+  return `<fieldset class="round-rules"><legend>Round da vincere</legend><div class="cols">
+  ${best('wins', 'Regola base', false)}<div id="qualifying">${best('groupWins', 'Gironi')}</div>
+  ${best('semiWins', 'Semifinali')}${best('finalWins', 'Finale')}</div>
+  <div class="fine" id="roundPreview"></div></fieldset>
+  <fieldset class="round-rules"><legend>Combattimento</legend>
+  <div class="cols">${num('seconds', 'Secondi per round', 15, 99, 99)}${num('hp', 'Vita iniziale', 500, 2000, 1000)}
+  ${num('startMeter', 'Super iniziale (%)', 0, 100, 0)}${num('reconnect', 'Riconnessione (s)', 10, 180, 60)}</div>
+  <div class="rule-grid">${toggle('autoBlock', 'Parata arretrando')}${toggle('carry', 'Conserva la carica tra round')}${toggle('mirror', 'Stesso lottatore per entrambi')}${toggle('spectators', 'Ammetti spettatori')}
+  ${toggle('seeded', 'Usa ordine di iscrizione', false)}<div id="secondLeg">${toggle('returnGames', 'Gironi di andata e ritorno', false)}</div></div></fieldset>`;
+}
+function ruleSummary(t) {
+  const r = t.rules ?? {};
+  const wins = r.wins ?? 2;
+  const stages = [
+    ['Base', wins],
+    ['Gironi', t.kind === 'groups' && r.groupWins],
+    ['Semifinali', r.semiWins],
+    ['Finale', r.finalWins],
+  ];
+  return `<div class="rule-tags">${stages
+    .filter(([, v]) => v)
+    .map(([s, v]) => `<b>${s} · ${v === 1 ? 'Round secco' : v + ' su ' + (2 * v - 1)}</b>`)
+    .join(
+      '',
+    )}<span>${r.seconds ?? 99} s</span><span>${r.hp ?? 1000} PV</span><span>Super ${r.startMeter ?? 0}%</span></div>
+  <details class="rules-detail"><summary>Regolamento e scenari</summary>
+  <p>${typeName(t)} · ${t.players.length}/${t.limit} iscritti · ${r.seeded ? 'Ordine d’iscrizione' : 'Sorteggio casuale'} · ${r.spectators === false ? 'Spettatori disattivati' : 'Spettatori ammessi'}</p>
+  <p>${r.autoBlock === false ? 'Parata solo manuale' : 'Parata anche arretrando'} · ${r.carry === false ? 'Carica ripristinata a ogni round' : 'Carica conservata'} · ${r.mirror === false ? 'Personaggi diversi obbligatori' : 'Doppioni ammessi'} · ${r.reconnect ?? 60} s per riconnettersi</p>
+  <p>A tempo scaduto vince chi ha più vita, poi chi ha più punti nel round. In parità assoluta decide il sorteggio.</p>
+  <p>Scenari · ${esc(stageRuleName(t.stageRule === 'inherit' || !t.stageRule ? data.stageRules.tournament : t.stageRule))}</p></details>`;
+}
+function lastFighter(t, id) {
+  const game = t.matches
+    .filter((m) => m.group && m.fighters?.some((f) => f?.uid === id))
+    .sort((a, b) => (b.live ? Infinity : b.ended) - (a.live ? Infinity : a.ended))[0];
+  const p = game?.fighters.find((f) => f?.uid === id);
+  return p
+    ? `<span class="standing-fighter">${faceTag(p.pick, false, 'normal', p.live)}${esc(COLLEGHI[p.pick].short)}</span>`
+    : '–';
+}
 function edit(t) {
   const d =
-    modal(`<form><h2>${t ? 'Modifica torneo' : 'Nuovo torneo'}</h2><label>Nome<input name="name" required minlength="2" maxlength="56" placeholder="Coppa della pausa caffè" value="${esc(t?.name)}"></label>
+    modal(`<form id="cup-options"><h2>${t ? 'Modifica torneo' : 'Nuovo torneo'}</h2><label>Nome<input name="name" required minlength="2" maxlength="56" placeholder="Coppa della pausa caffè" value="${esc(t?.name)}"></label>
  <label>Formula<select name="kind"><option value="ko">Eliminazione diretta</option><option value="groups">Gironi e fase a eliminazione diretta</option></select></label>
  <label>Numero massimo di iscritti<input name="limit" type="number" min="2" max="64" required value="${t?.limit || 32}"></label>
  <div class="cols" id="groupFields"><label>Posti per girone<input required name="size" type="number" min="2" max="12" value="${t?.size || 4}"></label><label>Qualificati per girone<input required name="pass" type="number" min="1" max="11" value="${t?.pass || 2}"></label></div>
  <div class="fine" id="preview"></div>
+ ${tournamentFields(t?.rules)}
  ${stageField('stageRule', 'Scenari del torneo', t?.stageRule || 'inherit', true)}
  <p class="fine" id="stageSummary"></p>
  <p class="formError"></p><button class="primary">${t ? 'Salva' : 'Apri iscrizioni'}</button></form>`);
@@ -283,13 +581,26 @@ function edit(t) {
         : 'Solo per questo torneo · ' + stageRuleName(rule);
     const groups = f.kind.value === 'groups';
     $('#groupFields').hidden = !groups;
+    $('#qualifying').hidden = $('#secondLeg').hidden = !groups;
+    const wins = +f.elements.wins.value;
+    $('#roundPreview').textContent =
+      'Regola base · ' +
+      (wins === 1
+        ? 'Un solo round.'
+        : 'Vince chi conquista ' + wins + ' round, fino a ' + (2 * wins - 1) + ' round per incontro.') +
+      ' Le eccezioni valgono solo per la fase indicata.';
     f.size.disabled = f.pass.disabled = !groups;
     const n = t?.players.length || +f.limit.value,
       g = Math.ceil(n / +f.size.value),
       q = g * f.pass.value;
+    const seeded = f.elements.seeded.checked;
+    const valid = Math.floor(n / g) >= +f.pass.value && q >= 2 && q < n;
     $('#preview').textContent = groups
-      ? `Con ${n} partecipanti si formano ${g} gironi e si qualificano ${q} giocatori. Puoi cambiare queste opzioni fino al sorteggio.`
-      : 'Il sorteggio e i passaggi gratuiti al turno successivo sono automatici.';
+      ? valid
+        ? `Con ${n} iscritti, ${g} gironi e ${q} qualificati.`
+        : `Con ${n} iscritti il formato non è valido. Controlla posti e qualificati.`
+      : 'I passaggi gratuiti al turno successivo sono automatici.';
+    $('#preview').textContent += seeded ? ' Si segue l’ordine di iscrizione.' : ' Sorteggio casuale.';
   };
   f.oninput();
   f.onsubmit = (e) => {
@@ -302,6 +613,12 @@ function edit(t) {
       size: +f.size.value,
       pass: +f.pass.value,
       limit: +f.limit.value,
+      rules: Object.fromEntries(
+        [...f.querySelectorAll('[data-rule]')].map((e) => [
+          e.name,
+          e.type === 'checkbox' ? e.checked : Number(e.value),
+        ]),
+      ),
       stageRule: f.elements.stageRule.value,
     });
   };
@@ -427,7 +744,7 @@ document.addEventListener('click', async (e) => {
   try {
     switch (action) {
       case 'costume':
-        await manage({ action, live: !data.my8.live });
+        await manage({ action, pick: Number(key), live: !data.costumes[Number(key)].live });
         break;
       case 'replay':
         Premi.show({ awards: t.awards });
@@ -525,7 +842,7 @@ document.addEventListener('click', async (e) => {
       case 'forfeit': {
         const m = t.matches.find((m) => m.id === key),
           d = modal(
-            `<div class="stack"><h2>Vittoria a tavolino</h2><p>Solo in caso di assenza o rinuncia. L’incontro terminerà 2–0, anche se è già iniziato. Scegli il vincitore.</p>${[m.a, m.b].map((k) => `<button class="secondary" data-win="${k}">${nameOf(k)}</button>`).join('')}<p class="formError"></p></div>`,
+            `<div class="stack"><h2>Vittoria a tavolino</h2><p>Solo in caso di assenza o rinuncia. L’incontro terminerà ${m.target ?? 2}–0, anche se è già iniziato. Scegli il vincitore.</p>${[m.a, m.b].map((k) => `<button class="secondary" data-win="${k}">${nameOf(k)}</button>`).join('')}<p class="formError"></p></div>`,
           );
         d.querySelectorAll('[data-win]').forEach(
           (btn) =>
@@ -539,7 +856,7 @@ document.addEventListener('click', async (e) => {
       default: {
         const msg = {
           remove: 'Rimuovere questo iscritto?',
-          begin: 'Chiudere le iscrizioni e sorteggiare gli incontri?',
+          begin: 'Chiudere le iscrizioni e generare gli incontri?',
           cancel: 'Annullare il torneo e chiudere le sue partite?',
           withdraw: 'Ritirare la tua iscrizione?',
         }[action];

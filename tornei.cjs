@@ -13,7 +13,66 @@ function shuffle(list) {
   }
   return a;
 }
-function create({ name, kind, size = 4, pass = 2, limit = 32 }) {
+const defaults = {
+  wins: 2,
+  groupWins: 0,
+  semiWins: 0,
+  finalWins: 0,
+  seconds: 99,
+  hp: 1000,
+  startMeter: 0,
+  reconnect: 60,
+  carry: true,
+  autoBlock: true,
+  mirror: true,
+  spectators: true,
+  seeded: false,
+  returnGames: false,
+};
+function settings(input = {}) {
+  check(
+    input &&
+      typeof input === 'object' &&
+      !Array.isArray(input) &&
+      Object.keys(input).every((k) => Object.hasOwn(defaults, k)),
+    'Regole del torneo non valide.',
+  );
+  const rules = { ...defaults, ...input };
+  for (const [key, min, max] of [
+    ['wins', 1, 5],
+    ['groupWins', 0, 5],
+    ['semiWins', 0, 5],
+    ['finalWins', 0, 5],
+    ['seconds', 15, 99],
+    ['hp', 500, 2000],
+    ['startMeter', 0, 100],
+    ['reconnect', 10, 180],
+  ])
+    check(
+      integer(rules[key], min, max),
+      'Controlla round, durata, vita, super e tempo di riconnessione.',
+    );
+  for (const key of Object.keys(defaults))
+    if (typeof defaults[key] === 'boolean')
+      check(typeof rules[key] === 'boolean', 'Opzione del torneo non valida.');
+  return rules;
+}
+function rulesFor(t, m) {
+  const rules = { ...defaults, ...t.rules };
+  const remaining = m.group ? null : t.matches.at(-1).round - m.round;
+  const override = m.group
+    ? rules.groupWins
+    : remaining === 0
+      ? rules.finalWins
+      : remaining === 1
+        ? rules.semiWins
+        : 0;
+  return { ...rules, wins: override || rules.wins };
+}
+function walkover(wins, first) {
+  return first ? [wins, 0] : [0, wins];
+}
+function create({ name, kind, size = 4, pass = 2, limit = 32, rules }) {
   check(
     typeof name === 'string' && name.trim().length >= 2 && name.length <= 56,
     'Dai al torneo un nome da 2 a 56 caratteri.',
@@ -26,6 +85,7 @@ function create({ name, kind, size = 4, pass = 2, limit = 32 }) {
     );
   return {
     id: id(),
+    rules: settings(rules),
     name: name.trim(),
     kind,
     limit,
@@ -56,7 +116,7 @@ function match(t, group, round, index, a, b) {
 }
 function begin(t) {
   check(t.phase === 'open', 'Il torneo è già partito.');
-  const list = shuffle(t.players);
+  const list = t.rules?.seeded ? t.players.slice() : shuffle(t.players);
   check(list.length >= 2, 'Servono almeno due iscritti.');
   if (t.kind === 'ko') {
     bracket(t, list);
@@ -70,6 +130,7 @@ function begin(t) {
   t.groups = Array.from({ length: n }, (_, i) => list.filter((_, k) => k % n === i));
   t.phase = 'groups';
   t.groups.forEach((g, gi) => {
+    const start = t.matches.length;
     const a = g.slice();
     if (a.length % 2) a.push(null);
     for (let r = 1; r < a.length; r++) {
@@ -80,6 +141,9 @@ function begin(t) {
       }
       a.splice(1, 0, a.pop());
     }
+    if (t.rules?.returnGames)
+      for (const m of t.matches.slice(start))
+        match(t, gi + 1, m.round + a.length - 1, m.index, m.b, m.a);
   });
   advance(t);
 }
@@ -160,10 +224,12 @@ function advance(t) {
 }
 function finish(t, m, score, reason = 'played') {
   check(['ko', 'groups'].includes(t.phase) && m?.state === 'ready', 'Partita non disponibile.', 409);
+  const wins = rulesFor(t, m).wins;
   check(
-    score.length === 2 &&
-      score.every((n) => integer(n, 0, 2)) &&
-      Math.max(...score) === 2 &&
+    Array.isArray(score) &&
+      score.length === 2 &&
+      score.every((n) => integer(n, 0, wins)) &&
+      Math.max(...score) === wins &&
       score[0] !== score[1],
     'Risultato non valido.',
   );
@@ -188,4 +254,17 @@ function podium(t) {
     ...bronze.map((id) => ({ place: 3, id })),
   ];
 }
-module.exports = { podium, id, check, integer, shuffle, create, enroll, begin, standings, finish };
+module.exports = {
+  rulesFor,
+  walkover,
+  podium,
+  id,
+  check,
+  integer,
+  shuffle,
+  create,
+  enroll,
+  begin,
+  standings,
+  finish,
+};

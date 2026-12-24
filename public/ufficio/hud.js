@@ -70,9 +70,9 @@ function drawHUD(c, g) {
     avatar(c, ch, 74, 71, 38, false, f.state === 'hurt' ? 'hurt' : 'normal');
     c.restore();
     rect(c, 135, 51, 409, 27, '#452a1e');
-    rect(c, 135, 51, (409 * f.hpRed) / 1000, 27, cream);
-    rect(c, 135, 51, (409 * f.hp) / 1000, 27, f.hp > 250 ? gold : red);
-    rect(c, 135, 51, (409 * f.hp) / 1000, 7, '#fff6');
+    rect(c, 135, 51, (409 * f.hpRed) / g.maxHp, 27, cream);
+    rect(c, 135, 51, (409 * f.hp) / g.maxHp, 27, f.hp > g.maxHp / 4 ? gold : red);
+    rect(c, 135, 51, (409 * f.hp) / g.maxHp, 7, '#fff6');
     rect(c, 135, 87, 409, 16, '#414141');
     rect(
       c,
@@ -131,9 +131,16 @@ function drawHUD(c, g) {
   c.timerCol = g.timer < 10 ? red : gold;
   digit(c, Math.floor(g.timer / 10), 606, 23);
   digit(c, g.timer % 10, 644, 23);
-  for (let i = 0; i < 2; i++) {
-    cup(c, 594 + i * 27, 102, i < g.f1.wins);
-    cup(c, 683 - i * 27, 102, i < g.f2.wins);
+  if (g.target <= 2) {
+    for (let i = 0; i < g.target; i++) {
+      cup(c, 594 + i * 27, 102, i < g.f1.wins);
+      cup(c, 683 - i * 27, 102, i < g.f2.wins);
+    }
+  } else {
+    for (let i = 0; i < g.target; i++) {
+      disc(c, 589 + i * 11, 103, 4.7, i < g.f1.wins ? gold : '#747474');
+      disc(c, 691 - i * 11, 103, 4.7, i < g.f2.wins ? gold : '#747474');
+    }
   }
   const f = [g.f1, g.f2].find((u) => u.state === 'ult');
   rect(c, 0, 662, W, 58, ink);

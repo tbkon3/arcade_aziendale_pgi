@@ -77,7 +77,13 @@ test('Installazione LAN e aggiornamento di SQLite conservano invito e primo acce
     fs.rmSync(dir, { recursive: true, force: true });
   });
   fs.mkdirSync(path.join(dir, 'public'));
-  for (const file of ['archivio.cjs', 'tornei.cjs', 'accessi.cjs', 'public/tasti.js']) {
+  for (const file of [
+    'archivio.cjs',
+    'tornei.cjs',
+    'accessi.cjs',
+    'public/tasti.js',
+    'public/scenari.js',
+  ]) {
     fs.copyFileSync(path.join(__dirname, '..', file), path.join(dir, file));
   }
   function restart() {

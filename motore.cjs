@@ -10,6 +10,8 @@ const lib = [
   'ufficio/colleghi',
   'ufficio/minuto',
   'ufficio/altra-call',
+  'ufficio/fiera',
+  'ufficio/bilancio',
   'ufficio/ufficio-mosse',
   'ufficio/ufficio-main',
 ];
@@ -36,8 +38,8 @@ const { FightScene, COLLEGHI } = new Function(
   ...Object.keys(env),
   src + '\nreturn {FightScene,COLLEGHI}',
 )(...Object.values(env));
-function duel(a, b, seed) {
-  return new FightScene(COLLEGHI[a], COLLEGHI[b], { mode: 'lan', seed, autoBlock: true });
+function duel(a, b, seed, rules) {
+  return new FightScene(COLLEGHI[a], COLLEGHI[b], { mode: 'lan', seed, autoBlock: true, rules });
 }
 function step(g, x, y) {
   g.f1.ctrl.poll(x);

@@ -8,9 +8,9 @@ const Premi = (() => {
       const users = places.filter((p) => p.place === place);
       if (!users.length) return '';
       return `<div class="step rank-${place}">
-        <div class="faces">${users.map((p) => faceTag(p.avatar, place === 3, 'win')).join('')}</div>
+        <div class="faces">${users.map((p) => faceTag(p.pick ?? p.avatar, place === 3, 'win', p.live)).join('')}</div>
         <div class="plinth"><b>${place}°</b>
-        <strong>${users.map((p) => esc(p.name)).join('<br>')}</strong>
+        <strong>${users.map((p) => esc(p.name) + (p.pick != null ? '<small>' + esc(COLLEGHI[p.pick].short) + '</small>' : '')).join('<br>')}</strong>
         ${users.length > 1 ? '<small>Pari merito</small>' : ''}</div>
       </div>`;
     });
@@ -84,7 +84,7 @@ const Premi = (() => {
         d.firstChild.append(piece);
       }
     if (awards) portraits(d);
-    else dance(d.querySelector('canvas'), COLLEGHI[winner.pick], still);
+    else dance(d.querySelector('canvas'), Regia.costume(COLLEGHI[winner.pick], winner.live), still);
     d.oncancel = (e) => {
       e.preventDefault();
       hide();

@@ -126,7 +126,10 @@ function drawFightBubbles(ctx, g, actors) {
 class FightScene {
   constructor(c1, c2, opts = {}) {
     this.mode = opts.mode || 'cpu';
-    this.autoBlock = opts.autoBlock ?? App.autoBlock;
+    this.rules = opts.rules ?? {};
+    this.target = this.rules.wins ?? 2;
+    this.maxHp = this.rules.hp ?? 1000;
+    this.autoBlock = this.rules.autoBlock ?? opts.autoBlock ?? App.autoBlock;
     this.seed = opts.seed ?? (Math.random() * 4294967296) >>> 0;
     this.initialSeed = this.seed;
     this.stages = opts.stages ?? [-1, -1];
@@ -140,7 +143,7 @@ class FightScene {
     this.fx = new FX();
     this.projectiles = [];
     if (!this.demo && this.mode !== 'lan' && typeof Regia !== 'undefined')
-      c1 = Regia.costume(c1, App.live);
+      c1 = Regia.costume(c1, App.costumes?.[this.picks[0]]?.live);
     this.f1 = new Fighter(c1, 0, this.demo ? new AICtrl(1) : new Human(), this);
     this.f2 = new Fighter(
       c2,
@@ -182,10 +185,15 @@ class FightScene {
     this.fx = new FX();
     this.phase = 'intro';
     this.phaseT = 0;
-    this.timer = 99;
+    this.timer = this.rules.seconds ?? 99;
     this.timerF = 0;
     this.f1.resetRound();
     this.f2.resetRound();
+    this.startScores = [this.f1.score, this.f2.score];
+    for (const f of [this.f1, this.f2]) {
+      f.hp = f.hpRed = this.maxHp;
+      if (this.round === 1 || this.rules.carry === false) f.meter = this.rules.startMeter ?? 0;
+    }
     this.projectiles = [];
     this.stage.ooh = 0;
     this.stage.pages = [];
@@ -201,7 +209,7 @@ class FightScene {
     Snd.sfx('ultStart');
     const line = voceSuper(f.ch, this.opponentOf(f).ch, f.raptor);
     Snd.say(line, { actor: f.ch });
-    f.say(line, f.ch.id === 'mutinelli' ? 30 : 150);
+    f.say(line, ['mutinelli', 'cassano', 'baldo'].includes(f.ch.id) ? 30 : 150);
     this.stage.cheer(1);
     this.stage.ooh = 80;
   }
@@ -420,7 +428,7 @@ class FightScene {
     switch (this.phase) {
       case 'intro': {
         const L = this.introLen;
-        const fin = f1.wins === 1 && f2.wins === 1;
+        const fin = f1.wins === this.target - 1 && f2.wins === this.target - 1;
         if (this.phaseT === L - 87) {
           this.fx.text(fin ? 'ROUND FINALE' : 'ROUND ' + this.round, W / 2, H / 2 - 80, {
             size: 110,
@@ -434,7 +442,10 @@ class FightScene {
           Snd.say(
             fin
               ? 'Round finale!'
-              : 'Round ' + ['uno', 'due', 'tre', 'quattro', 'cinque'][Math.min(4, this.round - 1)],
+              : 'Round ' +
+                  (['uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove'][
+                    this.round - 1
+                  ] ?? this.round),
           );
         }
         if (this.phaseT === L - 53)
@@ -487,7 +498,18 @@ class FightScene {
         break;
       case 'timeup':
         if (this.phaseT === 100) {
-          const w = f1.hp === f2.hp ? (f1.score >= f2.score ? f1 : f2) : f1.hp > f2.hp ? f1 : f2;
+          // Il punteggio dei round precedenti non decide il pareggio.
+          const diff =
+            f1.hp - f2.hp || f1.score - this.startScores[0] - (f2.score - this.startScores[1]);
+          const w = (diff ? diff > 0 : this.random() < 0.5) ? f1 : f2;
+          if (!diff)
+            this.fx.text('TESTA O CROCE!', W / 2, 360, {
+              size: 56,
+              screen: true,
+              color: '#ff8a28',
+              life: 80,
+              rise: 0,
+            });
           for (const f of [f1, f2]) {
             if (['attack', 'ult', 'ultPrep', 'taunt', 'block', 'blockstun', 'walk'].includes(f.state))
               f.toNeutral();
@@ -530,7 +552,7 @@ class FightScene {
             Snd.say(w ? w.ch.name + ' vince!' : 'Pareggio!');
         }
         if (this.phaseT > 123) {
-          if (f1.wins >= 2 || f2.wins >= 2) {
+          if (f1.wins >= this.target || f2.wins >= this.target) {
             this.phase = 'over';
             if (this.demo) this.over = true;
             else App.set(new ResultScene(this));

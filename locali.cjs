@@ -29,7 +29,7 @@ function command(u, b) {
         uid: u.id,
         name: u.name,
         pick: b.a,
-        ...(b.a === 13 && require('./archivio.cjs').my8(u.id).live ? { live: true } : {}),
+        ...(require('./archivio.cjs').reward(u.id, b.a).live ? { live: true } : {}),
       },
       { uid: 0, name: b.mode === 'cpu' ? 'Computer' : 'Giocatore 2', pick: b.b },
     ];

@@ -105,3 +105,67 @@ test('Lescio conserva la super delle call e usa la nuova battuta solo con la spe
         assert.equal(g.props.length, 0);
       }
 });
+
+test('Valanga e bilancio arrivano integri agli angoli, a sinistra e a destra', () => {
+  for (const id of [1, 9])
+    for (const right of [false, true])
+      for (const distance of [210, 565]) {
+        const g = duel(right ? 12 : id, right ? id : 12, 73);
+        g.phase = 'fight';
+        const [actor, target] = right ? [g.f2, g.f1] : [g.f1, g.f2];
+        actor.x = 640;
+        target.x = 640 + (right ? -distance : distance);
+        actor.meter = 100;
+        let first;
+        for (let i = 0; i < 395; i++) {
+          const m = i === 2 ? 128 : 0;
+          step(g, right ? 0 : m, right ? m : 0);
+          if (first === undefined && target.hp < 1000) first = actor.ultT;
+        }
+        assert.equal(target.hp, id === 1 ? 780 : 725);
+        assert.equal(actor.stats.maxCombo, id === 1 ? 1 : 14);
+        if (id === 1) assert.equal(first, 76);
+        assert.equal(g.props.length, 0);
+      }
+});
+test('Da uno a cinque round vinti, durata, vita e super a inizio round', () => {
+  for (const wins of [1, 2, 3, 4, 5]) {
+    const g = duel(0, 1, 16, {
+      wins,
+      hp: 725,
+      seconds: 15,
+      startMeter: 63,
+      carry: false,
+      autoBlock: false,
+    });
+    assert.equal(g.autoBlock, false);
+    for (let n = 0; n < wins; n++) {
+      assert.equal(g.timer, 15);
+      assert.equal(g.f1.hp, 725);
+      assert.equal(g.f2.meter, 63);
+      g.f2.meter = 0;
+      g.phase = 'fight';
+      g.endRoundWith(g.f1);
+      for (let i = 0; i < 126 && g.phase === 'roundEnd'; i++) step(g, 0, 0);
+      assert.equal(g.phase, n === wins - 1 ? 'over' : 'intro');
+    }
+  }
+});
+
+test('Spareggio a tempo scaduto riproducibile, indipendente dai punti precedenti e senza vantaggio fisso al primo', () => {
+  const winners = [];
+  for (const seed of [17, 1350, 3200, 12700]) {
+    const both = [0, 99000].map((score) => {
+      const g = duel(1, 2, seed);
+      g.f1.score = score;
+      g.startRound();
+      g.phase = 'timeup';
+      g.phaseT = 99;
+      step(g, 0, 0);
+      return g.winner.side;
+    });
+    assert.equal(...both);
+    winners.push(both[0]);
+  }
+  assert.equal(new Set(winners).size, 2);
+});

@@ -2,7 +2,7 @@
 
 Picchiaduro per i tornei aziendali. Puoi sfidare il PC, giocare sulla stessa tastiera o in rete, entrare in una rissa con 2–14 lottatori e seguire gli incontri come spettatore. I tornei supportano sia l’eliminazione diretta sia i gironi con qualificazione.
 
-I 14 personaggi hanno arene personali. L’amministratore può impostare l’alternanza degli scenari per modalità e per torneo. Prova le super e i costumi di MY8 nella palestra delle mosse.
+I 14 personaggi hanno arene personali. L’amministratore può impostare l’alternanza degli scenari per modalità e per torneo. Prova le super e i 14 costumi alternativi nella palestra delle mosse. Il profilo registra le sfide, le statistiche e i piazzamenti. Nei tornei puoi impostare le regole del combattimento e la durata degli incontri per fase.
 
 ## Avvio rapido
 

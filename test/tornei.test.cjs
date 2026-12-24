@@ -136,3 +136,48 @@ test('Configurazioni impossibili e modifiche fuori tempo', () => {
     ),
   );
 });
+
+test('Round per fase, andata e ritorno, finale lunga e risultati incompatibili', () => {
+  const t = T.create({
+    kind: 'groups',
+    name: 'Maratona',
+    size: 4,
+    pass: 2,
+    rules: { groupWins: 1, semiWins: 3, finalWins: 5, seeded: true, returnGames: true },
+  });
+  for (let uid = 1; uid <= 8; uid++) T.enroll(t, uid, true);
+  T.begin(t);
+  assert.equal(t.matches.length, 24);
+  assert.equal(new Set(t.matches.map((m) => m.a + '-' + m.b)).size, 24);
+  while (t.phase !== 'done') {
+    const m = t.matches.find((m) => m.state === 'ready');
+    assert.ok(m);
+    const target = m.group ? 1 : m.round === 1 ? 3 : 5;
+    assert.equal(T.rulesFor(t, m).wins, target);
+    assert.throws(() => T.finish(t, m, [2, 0]));
+    T.finish(t, m, [target, target - 1]);
+  }
+  assert.ok(T.standings(t, 1).every((row) => row.w + row.l === 6));
+  assert.deepEqual(t.matches.at(-1).score, [5, 4]);
+});
+test('Regole non valide respinte e torneo precedente compatibile', () => {
+  for (const rules of [
+    { wins: 0 },
+    { hp: 0 },
+    { startMeter: 101 },
+    { seconds: 100 },
+    { reconnect: 1 },
+    { mirror: 1 },
+    { semiWins: 1.2 },
+    { finalWins: 6 },
+    { spectators: null },
+    { award: 10 },
+    null,
+  ]) {
+    assert.throws(() => T.create({ kind: 'ko', name: 'Prova', rules }), { status: 400 });
+  }
+  const t = event(2);
+  delete t.rules;
+  T.finish(t, t.matches[0], [1, 2]);
+  assert.equal(t.phase, 'done');
+});

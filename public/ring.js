@@ -90,12 +90,13 @@ function drawLobby(m) {
   const arena = m.kind === 'rumble',
     me = m.people.find((p) => p.uid === uid);
   if (!me) return;
-  const taken = arena
-    ? m.people
-        .filter((p) => p.uid !== uid)
-        .map((p) => p.pick)
-        .concat(m.format.picks)
-    : [];
+  const taken =
+    arena || m.official?.rules?.mirror === false
+      ? m.people
+          .filter((p) => p.uid !== uid)
+          .map((p) => p.pick)
+          .concat(m.format?.picks ?? [])
+      : [];
   const host = arena && m.people[0].uid === uid;
   const editingBots = $('#lobby .botPicker')?.open;
   const selected = me.pick;
@@ -107,6 +108,7 @@ function drawLobby(m) {
   $('#lobby').innerHTML =
     `<div class="between head"><div><p class="eyebrow">${m.official ? 'Torneo · ' + esc(m.official.title) : arena ? 'Tutti contro tutti · ' + (m.format.listed ? 'Visibile in LAN' : 'Solo link') : 'Partita libera'}</p><h1>${label}</h1></div><button class="secondary" id="invite" ${arena && m.format.lan === 1 ? 'hidden' : ''}>Copia link →</button></div>
  <div class="panel stack">
+ ${m.official?.rules ? `<p>Vince chi conquista ${m.official.rules.wins} round · ${m.official.rules.seconds} s · ${m.official.rules.hp} PV · Super iniziale ${m.official.rules.startMeter}% · ${m.official.rules.mirror ? 'Doppioni ammessi' : 'Personaggi diversi'}</p>` : ''}
  ${arena ? rumbleSummary(m, confirmed) : `<div class="between"><h3>${m.people.length}/2 giocatori</h3>${m.people.length < 2 ? 'Aspetto il collega…' : 'Il duello parte appena siete pronti.'}</div>`}
  <div class="row">${m.people.map((p) => `<span class="person ${(arena ? p.ready : p.pick !== null) ? 'ok' : ''}">${p.pick !== null ? faceTag(p.pick) : '○'} ${esc(p.name)} ${p.uid === uid ? '(tu)' : ''} ${arena ? (p.ready ? '✓ Pronto' : p.pick === null ? '· In scelta' : '· Scelto') : p.pick !== null ? '✓' : ''}</span>`).join('')}</div>
  ${
@@ -195,7 +197,7 @@ function begin(m) {
   view('board');
   touchKeys(m.kind === 'rumble');
   App.slot = m.players.findIndex((p) => p.uid === uid);
-  $('#spectators').hidden = false;
+  $('#spectators').hidden = m.official?.rules?.spectators === false;
   $('#pause').hidden = watching || m.kind === 'rumble' || !!m.official;
   if (m.kind === 'duel') {
     [App.p1, App.p2] = m.players.map((p) => p.pick);
@@ -210,6 +212,7 @@ function begin(m) {
         mode: 'lan',
         seed: m.seed,
         autoBlock: m.guard ?? true,
+        rules: m.official?.rules,
         stages: App.stages,
         stageRule: App.stageRule,
       },
@@ -232,6 +235,8 @@ function begin(m) {
 function end(m) {
   const arena = !!m.ranking;
   const winner = arena ? m.roster[m.ranking[0]] : m.players[m.score[0] > m.score[1] ? 0 : 1];
+  const inCostume = m.players.some((p) => p.uid === winner.uid && p.live);
+  const unlocked = !watching && m.players.find((p) => p.uid === uid && p.unlocked);
   const place = arena ? m.ranking.indexOf(rissa.self) + 1 : null;
   const heading = !watching && winner.uid === uid ? 'Hai vinto!' : 'Vince ' + esc(winner.name) + '!';
   const label = arena
@@ -255,15 +260,29 @@ function end(m) {
       ? 'Risultato inviato al tabellone'
       : 'Risultato salvato nel profilo';
   $('#finish').innerHTML =
-    `<section class="panel winner"><p class="eyebrow">${names[m.reason] || 'Fine partita'}</p>${faceTag(winner.pick, false, 'win')}<h1>${heading}</h1>
- <h3>${label}</h3>${m.awards ? Premi.panel(m.awards) : ''}<p>«${esc(COLLEGHI[winner.pick].lines.win)}»</p>
- ${arena ? `<div class="podium">${m.ranking.map((k, i) => `<div class="person">${i + 1}° ${faceTag(m.roster[k].pick)}${esc(m.roster[k].name)} <small>${m.roster[k].uid ? 'LAN' : 'BOT'} · ${rissa.s?.fighters[k][9] || 0} KO</small></div>`).join('')}</div>` : ''}
+    `<section class="panel winner"><p class="eyebrow">${names[m.reason] || 'Fine partita'}</p>${faceTag(winner.pick, false, 'win', inCostume)}<h1>${heading}</h1>
+ <h3>${label}</h3>${unlocked ? '<p class="tag">Costume sbloccato · ' + esc(Regia.premi[COLLEGHI[unlocked.pick].id].name) + '</p>' : ''}${m.awards ? Premi.panel(m.awards) : ''}<p>«${esc(COLLEGHI[winner.pick].lines.win)}»</p>
+ ${
+   arena
+     ? `<div class="podium">${m.ranking
+         .map(
+           (k, i) =>
+             `<div class="person">${i + 1}° ${faceTag(
+               m.roster[k].pick,
+               false,
+               'normal',
+               m.players.some((p) => p.uid === m.roster[k].uid && p.live),
+             )}${esc(m.roster[k].name)} <small>${m.roster[k].uid ? 'LAN' : 'BOT'} · ${rissa.s?.fighters[k][9] || 0} KO</small></div>`,
+         )
+         .join('')}</div>`
+     : ''
+ }
  <div class="actions">${m.tid ? `<a class="primary" href="/#tornei/${m.tid}">Tabellone →</a>` : watching ? '<a class="primary" href="/#diretta">Altre dirette</a>' : '<button class="primary" id="again">Rivincita →</button>'}<a class="secondary" href="/">Arcade</a></div></section>`;
   portraits($('#finish'));
   const celebrate = () =>
     Premi.show({
       awards: m.awards,
-      winner,
+      winner: { ...winner, live: inCostume },
       title: names[m.reason] || (arena ? 'Vittoria nella rissa' : 'Vittoria'),
       result: arena
         ? (rissa.s?.fighters[m.ranking[0]][9] || 0) + ' KO'
@@ -438,12 +457,27 @@ function draw(now) {
         const before = App.scene;
         if (!(before instanceof ResultScene && Premi.active())) before.update();
         if (before instanceof FightScene && App.scene instanceof ResultScene) {
-          if (App.p1 === 13 && !before.demo) {
-            api('manage', { action: 'trainingMy8' })
+          if (!before.demo) {
+            const pick = before.picks[0];
+            api('manage', {
+              action: 'training',
+              pick,
+              result: {
+                mode: before.mode,
+                rounds: before.f1.wins,
+                against: before.f2.wins,
+                ...before.f1.stats,
+                points: before.f1.score,
+              },
+            })
               .then((reward) => {
-                if (reward.count === 3 && reward.live && !App.live)
-                  toast('Hai sbloccato MY8 LIVE! Cambia costume dal profilo.');
-                App.live = reward.live;
+                if (reward.count === 3 && App.costumes[pick].count < 3)
+                  toast(
+                    'Hai sbloccato ' +
+                      Regia.premi[COLLEGHI[pick].id].name +
+                      '! Cambia costume dal profilo.',
+                  );
+                App.costumes[pick] = reward;
               })
               .catch(() => toast('Progresso costume non salvato.'));
           }
@@ -454,7 +488,11 @@ function draw(now) {
               ? 'il computer'
               : 'il giocatore 2';
           Premi.show({
-            winner: { pick: first ? App.p1 : App.p2, name: before.winner.ch.name },
+            winner: {
+              pick: first ? App.p1 : App.p2,
+              name: before.winner.ch.name,
+              live: before.winner.ch.look.live,
+            },
             title: 'Vince ' + name,
             result: before.winner.wins + ' – ' + before.opponentOf(before.winner).wins,
           });
@@ -545,14 +583,14 @@ if (!watching)
   }, 10000);
 view('lobby');
 api('stages')
-  .then(({ stageRules, my8, keys }) => {
+  .then(({ stageRules, costumes, keys }) => {
     Input.configure(keys);
     if (room) return listen();
     touchKeys(false);
     $('#pause').hidden = false;
     const mode = localMode === 'local' ? 'local' : 'cpu';
     $info.textContent = mode === 'local' ? 'Due giocatori · stessa tastiera' : 'Partita libera · PC';
-    App.live = my8.live;
+    App.costumes = costumes;
     App.stageRule = stageRules[mode];
     pickMode(mode);
     view('board');

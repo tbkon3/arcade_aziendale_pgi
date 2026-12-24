@@ -9,7 +9,13 @@ const Fiera = (() => {
     aqua = '#48e7fa',
     whiteMetal = '#c7dcea';
   const swatches = ['#d6343c', '#2a8c8c', '#2f5fe0', '#f2b705', '#8a3dc9'];
-  const adverts = ['FUORI SCALA', 'ULTIMO POSTO', 'TUTTO PIENO', 'SCIVOLA QUI', 'ENTRATA LIBERA'];
+  const adverts = [
+    'PAD. 1 · IN DISCESA',
+    'SENZA FRENI',
+    'VISTA VALLE',
+    'PIANO TERRA',
+    'SMONTAGGIO INCLUSO',
+  ];
   const clamp = (v) => max(0, min(1, v));
   const ease = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v));
   const calm = () => typeof Movimento !== 'undefined' && Movimento.calm;
@@ -78,7 +84,7 @@ const Fiera = (() => {
 
   // Proiezione ortografica a tre assi. Facce frontali, tetto e fianco visibile
   // sono tracciati separatamente per conservare i riflessi sul metallo.
-  function model(c, col, t, large, ad) {
+  function model(c, col, t, ad) {
     const yaw = 0.37 + 0.19 * sin(t * 0.097),
       pitch = 0.26 + 0.042 * cos(t * 0.086);
     const a = cos(yaw),
@@ -128,7 +134,7 @@ const Fiera = (() => {
         [-34, 15, -18, -10, -10, -1, 0, -19, 10, -8, 14, -13, 34, 11, 34, 17, -34, 17],
       );
       shape(c, '#ffffff3c', [-34, -21, -8, -21, -28, 17, -34, 17]);
-      label(c, large ? 'AIUTO!' : 'EXPO', 0, -2, 18, snow, 59);
+      label(c, 'EXPO', 0, -2, 18, snow, 59);
       line(c, -33, 15, 32, 15, aqua, 0.8);
     });
     for (const x of [-47, 41]) column(x, 45);
@@ -153,7 +159,7 @@ const Fiera = (() => {
     cube(-50, 70, 1, 100, 14, 54, col, '#d2daeb', '#343451', 1.5);
     front(0, 70, 1, () => {
       box(c, -48, -12, 96, 10, '#141429c9');
-      label(c, large ? 'SMONTAGGIO INCLUSO' : ad, 0, -6.4, 8.5, snow, 88);
+      label(c, ad, 0, -6.4, 8.5, snow, 88);
       for (let j = 0; j < 5; j++) {
         const x = -35 + j * 17.5;
         box(c, x - 3, 0, 6, 3, dark);
@@ -173,15 +179,6 @@ const Fiera = (() => {
       const y = -56 + 15 * i;
       shape(c, col, [5, y, 11, y + 6, 17, y, 17, y + 6, 11, y + 12, 5, y + 6]);
     }
-    c.restore();
-  }
-  function stand(c, p = {}) {
-    const col = p.col || bright;
-    const i = max(0, swatches.indexOf(col));
-    c.save();
-    c.lineJoin = 'round';
-    c.lineCap = 'round';
-    model(c, col, calm() ? 0 : p.t || 0, p.s >= 1.8, adverts[i]);
     c.restore();
   }
 
@@ -442,8 +439,8 @@ const Fiera = (() => {
   }
   function mountain(c, k, t, still) {
     const art = buffer('ridge', 904, 506, ridge);
-    const y = GROUND - 500 * k;
-    c.drawImage(art, 0, y, 904, 506 * k);
+    const y = GROUND - 415 * k;
+    c.drawImage(art, 0, y, 904, 421 * k);
     if (k > 0.82) {
       c.save();
       c.translate(301, y + 13);
@@ -460,81 +457,171 @@ const Fiera = (() => {
     }
   }
 
-  function avalanche(c, t) {
-    // Scorre prima lungo la cresta per poi acquistare velocità giù dal canalone.
-    for (let n = 0; n < 11; n++) {
-      const u = (t - 39 - n * 8) / 53;
-      if (u < 0 || u >= 1) continue;
-      const s = 0.24 * u + 0.76 * u * u;
-      const x = 343 + s * 496;
-      const bank = GROUND - 443 + 430 * s + 42 * sin(PI * s);
-      const bounce = abs(sin(PI * (4 * u + u * u))) * (42 - 20 * u);
-      const y = bank - bounce;
-      const size = 0.47 + s * 0.33;
-      const i = n % swatches.length;
-      const booth = buffer(
-        'mini' + i,
-        148,
-        142,
-        (ctx) => {
-          ctx.translate(74, 122);
-          model(ctx, swatches[i], i * 4, false, adverts[i]);
-        },
-        1.5,
-      );
-      c.save();
-      c.globalAlpha *= ease(u * 8) * ease((1 - u) * 7);
-      dot(c, x, bank, 59 * size, 9 * size, '#12253a5e');
-      for (let j = 0; j < 4; j++) {
-        const d = 10 + ((t + j * 11) % 42),
-          r = 24 - 0.29 * d;
-        dot(c, x - d * 1.35, bank - 5 - d * 0.95 + 5 * sin(n + j + u), r, r, '#e1f4ffce');
-      }
-      c.translate(x, y - size * 51);
-      c.scale(size, size);
-      c.rotate(u * PI * (n % 2 ? 3.7 : 2.4));
-      c.drawImage(booth, -74, -71, 148, 142);
-      c.restore();
-    }
-    for (let j = 0; j < 72; j++) {
-      const p = ((t * 1.35 + j * 33) % 103) / 103,
-        r = 1 + (j % 5);
-      const x = 291 + 52 * sin(j * 77) + 535 * p;
-      const y = GROUND - 509 + 431 * p + 38 * sin(j * 1.41 + t * 0.073);
-      dot(c, x, y, r, r, '#f5feffc0');
+  // Lo stesso orologio governa la discesa in scena e gli impatti dell'arbitro.
+  const start = 39,
+    interval = 31,
+    size = 2.2,
+    origin = 165,
+    crest = 397;
+  function track(target) {
+    const flip = target < W / 2;
+    const end = min(W - 132, (flip ? W - target : target) - 28);
+    const duration = Math.round(max(53, min(81, (end - origin) / 13 + 8)));
+    const last = start + duration + interval * (swatches.length - 1);
+    return { flip, end, duration, last };
+  }
+
+  function bank(u) {
+    return crest + (GROUND - crest) * (1 - (1 - u) ** 1.65);
+  }
+  function piste(c, end) {
+    const points = [];
+    for (let i = 0; i <= 30; i++) points.push(origin + ((end - origin) * i) / 30, bank(i / 30));
+    shape(
+      c,
+      grad(c, crest, GROUND - crest, '#ecfbff', '#8ebae1'),
+      [...points, end, GROUND + 6, 0, GROUND + 6, 0, crest + 34],
+      3,
+    );
+    for (let j = 0; j < 3; j++) {
+      c.beginPath();
+      for (let i = 0; i < points.length; i += 2)
+        c.lineTo(points[i], points[i + 1] + j * 9 * (1 - i / 60));
+      c.strokeStyle = ['#ffffff', '#bcdef5', '#e7f8ff'][j];
+      c.lineWidth = j ? 3 : 9;
+      c.stroke();
     }
   }
-  function montagna(c, t) {
-    const still = calm();
-    const shrink = ease((t - 13) / 29);
-    const lift = ease((t - 12) / 33) * (1 - ease((t - 151) / 28));
-    if (t >= 180) return;
+
+  function booth(c, route, i, age, still) {
+    const after = age - route.duration;
+    if (age < 0 || after >= 26) return;
+    const u = clamp(age / route.duration);
+    const progress = 0.72 * u + 0.28 * u * u;
+    const x = origin + (route.end - origin) * progress;
+    const floor = bank(progress);
+    const jump = still
+      ? 0
+      : after > 0
+        ? abs(sin((after * PI) / 10)) * max(0, 19 - after * 0.71)
+        : abs(sin(u * 3 * PI)) * 12;
     c.save();
-    c.lineJoin = 'round';
-    c.lineCap = 'round';
-    c.globalAlpha *= ease(t / 5) * (1 - ease((t - 164) / 16));
-    box(c, 0, 0, 1280, 720, '#12375a3d');
-    if (t < 45) {
-      const plan = buffer('map', 774, 378, drawing, 1.5);
-      c.save();
-      c.globalAlpha *= 1 - ease((t - 21) / 24);
-      const u = still ? 0 : shrink;
-      c.translate(640 - 216 * u, 350 + 236 * u);
-      c.transform(1 + 0.12 * u, 0, -0.8 * u, 1 - u * 0.77, 0, 0);
-      dot(c, 0, 44, 432, 185, '#1019284f');
-      const m = c.getTransform();
-      if (m.a * m.d < m.c * m.b) c.scale(-1, 1);
-      c.drawImage(plan, -387, -189, 774, 378);
-      c.restore();
-    }
-    if (lift > 0.001) {
-      c.save();
-      if (still) c.globalAlpha *= lift;
-      mountain(c, still ? 1 : lift, t, still);
-      c.restore();
-    }
-    if (!still && t >= 39) avalanche(c, t);
+    c.globalAlpha *= ease((age + 1) / 6) * (1 - ease((after - 12) / 14));
+    dot(c, x, floor, 123, 14, '#14223e68');
+    if (!still)
+      for (let j = 0; j < 14; j++) {
+        const p = ((age + 7 * j) % 28) / 28;
+        const r = 6 + 20 * (1 - p);
+        dot(
+          c,
+          x + (after >= 0 && j % 2 ? 1 : -1) * (65 + 116 * p),
+          floor - 8 - 53 * p - 17 * sin(j),
+          r,
+          r,
+          '#ecfaffc9',
+        );
+      }
+    c.translate(x, floor - jump);
+    if (!still)
+      c.rotate(after > 0 ? sin(after * 0.32) * 0.07 : 0.08 * sin(PI * u) + 0.04 * sin(u * PI * 5));
+    c.scale(size, size);
+    model(c, swatches[i], still ? 0 : age * 0.64 + i * 6, adverts[i]);
     c.restore();
   }
-  return { montagna, stand };
+
+  function scene(c, t, route, front = false) {
+    const still = calm();
+    c.save();
+    if (route.flip) {
+      c.translate(W, 0);
+      c.scale(-1, 1);
+    }
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    if (!front) {
+      const lift = ease((t - 12) / 30) * (1 - ease((t - route.last) / 23));
+      c.save();
+      c.globalAlpha *= ease(t / 5) * (1 - ease((t - route.last) / 24));
+      box(c, 0, 0, W, 720, '#12375a3d');
+      if (t < 45) {
+        const plan = buffer('map', 774, 378, drawing, 1.5);
+        c.save();
+        c.globalAlpha *= 1 - ease((t - 21) / 24);
+        const u = still ? 0 : ease((t - 13) / 29);
+        c.translate(640 - 216 * u, 350 + 236 * u);
+        c.transform(1 + 0.12 * u, 0, -0.8 * u, 1 - u * 0.77, 0, 0);
+        dot(c, 0, 44, 432, 185, '#1019284f');
+        const m = c.getTransform();
+        if (m.a * m.d < m.c * m.b) c.scale(-1, 1);
+        c.drawImage(plan, -387, -189, 774, 378);
+        c.restore();
+      }
+      if (lift > 0.001) {
+        if (still) c.globalAlpha *= lift;
+        mountain(c, still ? 1 : lift, t, still);
+        c.globalAlpha *= ease((lift - 0.78) / 0.22);
+        piste(c, route.end);
+      }
+      c.restore();
+    }
+    // Gli stand passano davanti ai personaggi solo al termine della pista.
+    for (let i = swatches.length - 1; i >= 0; i--) {
+      const age = t - start - i * interval;
+      const atFoot = age >= route.duration - 6;
+      if (front === atFoot) booth(c, route, i, age, still);
+    }
+    c.restore();
+  }
+
+  function valanga({ D, fob, hit, sfx, S, training }) {
+    return {
+      pose: 'raise',
+      update(t) {
+        if (t === 1) {
+          const route = (this.route = track(D.x));
+          for (const layer of ['back', 'front'])
+            fob({
+              layer,
+              life: route.last + 27,
+              draw(c, o) {
+                scene(c, o.t, route, layer === 'front');
+              },
+            });
+        }
+        const { flip, end, duration, last } = this.route;
+        if (t >= start && t <= last - duration && (t - start) % interval === 0) sfx('whoosh');
+        const elapsed = t - start - duration;
+        const i = Math.floor(elapsed / interval);
+        const bounce = elapsed % interval;
+        // Quattro stand da tre urti, poi rimbalzo e colpo pesante. Totale originale di 14 colpi.
+        const finale = i === swatches.length - 1;
+        if (
+          i >= 0 &&
+          i < swatches.length &&
+          (bounce === 0 || bounce === 10 || (!finale && bounce === 20))
+        ) {
+          const x = flip ? W - end : end;
+          S.fx.dust(x, GROUND, bounce ? 3 : 9);
+          if (Math.abs(D.x - x) <= 166 && D.y > -220) {
+            if (finale && bounce === 10)
+              hit(80, { heavy: true, launch: 13, word: 'VALANGA DI STAND!', wcol: '#ffffff' });
+            else hit(training ? 16 : 15, { word: false, stop: 1, kb: 0.25 });
+          }
+        }
+        return t > last + 18;
+      },
+    };
+  }
+
+  function rissa(c, u) {
+    const route = track(1090);
+    const t = 32 + u * (route.last - 12);
+    c.save();
+    c.scale(0.47, 0.47);
+    c.translate(-W / 2, -GROUND);
+    scene(c, t, route);
+    scene(c, t, route, true);
+    c.restore();
+  }
+  return { valanga, rissa };
 })();
