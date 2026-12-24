@@ -681,30 +681,20 @@
         });
       }),
     lescio: () =>
-      thrown('blast', 10, (h) => {
+      thrown('blast', 10, () => {
         sfx('electric');
-        say('Hai un minuto?', 70);
-        shot({
-          x: F.x + 330,
-          y: GROUND - 105,
-          r: 62,
-          life: 95,
-          multi: 12,
-          dmg: 9,
-          hit: { word: false, kb: -3, stop: 1, sfx: 'punch' },
-          update(p) {
-            p.rot += 0.25;
-            D.hitT = Math.min(D.hitT, 10);
-            D.x += (p.x + 40 - D.x) * 0.08;
-          },
-          draw(c, p) {
-            const k = Math.min(1, p.t / 12) * (p.t > p.life - 12 ? (p.life - p.t) / 12 : 1);
-            c.save();
-            c.translate(p.x, p.y);
-            c.scale(k, k);
-            drawCall(c, p.t);
-            c.restore();
-          },
+        say(ch().lines.special, 93);
+        AltraCall.launch({
+          F,
+          D,
+          shot,
+          fob,
+          actor: ch(),
+          sfx,
+          say,
+          training: true,
+          canPull: () => true,
+          canSpeak: () => !S.cur && !S.queue.length,
         });
       }),
     licitra: () =>
@@ -1907,7 +1897,11 @@
     for (const p of S.projs) updProj(p);
     S.projs = S.projs.filter((p) => !p.dead);
     for (const o of S.fobs) o.t++;
-    S.fobs = S.fobs.filter((o) => o.t < o.life);
+    S.fobs = S.fobs.filter((o) => {
+      if (o.t < o.life) return true;
+      o.onExpire?.();
+      return false;
+    });
     for (const g of F.ghosts) g.life--;
     F.ghosts = F.ghosts.filter((g) => g.life > 0);
     S.fx.update();
@@ -2188,7 +2182,13 @@
         electric: 0,
       });
       ctx.restore();
-    } else drawPrinter(ctx);
+    } else {
+      const call = S.fobs.find((p) => p.callTarget === D && p.t <= 38);
+      ctx.save();
+      if (call) AltraCall.pull(ctx, D.x, GROUND + D.y, call.t, call.portal);
+      drawPrinter(ctx);
+      ctx.restore();
+    }
     for (const o of S.fobs) if (o.layer === 'under') o.draw(ctx, o);
     drawFighter(ctx);
     if (S.cur && S.cur.draw) S.cur.draw(ctx);

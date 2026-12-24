@@ -412,9 +412,7 @@ class RissaView {
           c.scale(e.v, 1);
           Regia.telecamera(c, 0, 0, 0.26);
         } else if (id === 'lescio') {
-          c.translate(xx, y);
-          c.scale(0.44, 0.44);
-          drawCall(c, a * 30);
+          AltraCall.rumble(c, xx, y, a, COLLEGHI[this.roster[e.i].pick]);
         } else sheet(c, xx, y, a * 7);
       } else if (e.type === 'dash') {
         const d = s.fighters[e.i][2];

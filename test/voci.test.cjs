@@ -22,7 +22,11 @@ test('Tutti i 14 lottatori e gli annunci hanno clip locali', () => {
     for (const cue of ['pick', 'taunt', 'ult', 'win']) has(ch.id, ch.lines[cue]);
     has('ref', ch.name + ' vince!');
   }
-  has('lescio', 'Hai un minuto?');
+  const elisa = duel(2, 0, 1).f1.ch;
+  has('lescio', elisa.lines.special);
+  has('lescio', elisa.lines.closeCall);
+  assert.equal(elisa.lines.ult, 'Facciamo una call per organizzare la call!');
+  assert.ok(!Object.keys(voices.lescio.lines).some((text) => /hai un minuto/i.test(text)));
   has('salsa', 'CONSEGNA VELOCIRAPTOR!');
   const barbara = voices.mutinelli.lines;
   for (const name of [
@@ -58,7 +62,7 @@ test('Tutti i 14 lottatori e gli annunci hanno clip locali', () => {
     'Round cinque',
   ])
     has('ref', line);
-  assert.equal(unique.size, 96);
+  assert.equal(unique.size, 97);
 });
 
 test('La chiamata pronuncia il nome del rivale anche nel duello speculare, per entrambi i lati', () => {
@@ -119,6 +123,9 @@ test('Le 14 entrate hanno animazioni e battute diverse', () => {
   const entrances = new Function(script('entrate') + '\nreturn Entrate')();
   const actors = Array.from({ length: 14 }, (_, i) => duel(i, 0, 1).f1.ch);
   assert.equal(new Set(actors.map((ch) => ch.lines.pick)).size, 14);
+  assert.ok(entrances.ritardo(actors[2], () => 0.049999));
+  assert.ok(!entrances.ritardo(actors[2], () => 0.05));
+  for (const actor of actors) if (actor.id !== 'lescio') assert.ok(!entrances.ritardo(actor, () => 0));
   assert.equal(new Set(actors.map((ch) => entrances.routines[ch.id].join('/'))).size, 14);
 });
 test('Gli effetti scadono e non alterano lo stato fisico del duello', () => {
@@ -198,7 +205,7 @@ test('Una decodifica tardiva non copre la voce successiva. Muto e riconnessione 
   await snd.say('K.O.!');
   snd.setQuiet(false);
   assert.equal(waits.length, 2);
-  const pending = snd.say('Hai un minuto?', { actor: { id: 'lescio' } });
+  const pending = snd.say('Mi sentite?', { actor: { id: 'lescio' } });
   snd.toggleMute();
   waits[2]('tardi');
   await pending;

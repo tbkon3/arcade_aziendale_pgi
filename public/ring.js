@@ -477,6 +477,7 @@ function draw(now) {
     ctx.clearRect(0, 0, W, H);
     if (rissa) rissa.draw(ctx);
     else App.scene.draw(ctx);
+    if (room && !watching && duelGame?.phase === 'intro') Attesa.intro(ctx, now);
     if (watching) {
       rect(ctx, 0, 665, W, 55, ink);
       disc(ctx, 507, 693, 8, red);

@@ -615,31 +615,28 @@ function officeAction(f, o, g, ultimate) {
         });
       }),
     lescio: () =>
-      thrown('blast', 10, (h) => {
+      thrown('blast', 10, () => {
         sfx('electric');
-        say('Hai un minuto?', 70);
-        shot({
-          x: Math.min(W - 80, F.x + 330),
-          y: GROUND - 105,
-          r: 62,
-          life: 95,
-          multi: 12,
-          dmg: 9,
-          hit: { word: false, kb: -3, stop: 1, sfx: 'punch' },
-          update(p) {
-            p.rot += 0.25;
-            D.hitT = Math.min(D.hitT, 10);
-            if (!p.pullOff && o.grounded && !o.inv && o.state !== 'ko')
-              D.x += clamp((p.x + 40 - D.x) * 0.08, -20, 20);
-          },
-          draw(c, p) {
-            const k = Math.min(1, p.t / 12) * (p.t > p.life - 12 ? (p.life - p.t) / 12 : 1);
-            c.save();
-            c.translate(p.x, p.y);
-            c.scale(k, k);
-            drawCall(c, p.t);
-            c.restore();
-          },
+        say(ch().lines.special, 93);
+        AltraCall.launch({
+          F,
+          D,
+          target: o,
+          world: X,
+          shot,
+          fob,
+          actor: ch(),
+          sfx,
+          say,
+          training: false,
+          canPull: () => o.grounded && !o.inv && o.state !== 'ko',
+          canSpeak: () =>
+            g.phase === 'fight' &&
+            ['idle', 'walk', 'block'].includes(f.state) &&
+            !g.cine &&
+            o.state !== 'ult' &&
+            !f.bubble &&
+            !o.bubble,
         });
       }),
     licitra: () =>

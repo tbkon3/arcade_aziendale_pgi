@@ -1,6 +1,7 @@
 'use strict';
 // L'area di attesa non trasmette input e non usa i timer del server.
 const Attesa = (() => {
+  let arrival = null;
   let chosen = null,
     pending = null,
     hover = null,
@@ -117,7 +118,8 @@ const Attesa = (() => {
     if (!cv || now < nextDraw) return;
     nextDraw = now + 1000 / 30;
     const idle = Math.floor(now / 4200);
-    const index = hover ?? chosen ?? (reduced ? 0 : idle % COLLEGHI.length);
+    const late = arriving(now);
+    const index = late ? chosen : (hover ?? chosen ?? (reduced ? 0 : idle % COLLEGHI.length));
     const ch = COLLEGHI[index];
     if (previewStage) previewStage(chosen ?? index);
     if (last !== index) {
@@ -138,7 +140,17 @@ const Attesa = (() => {
         selected || hover !== null ? '«' + ch.lines.pick + '»' : jokes[idle % jokes.length];
       cv.closest('section').classList.toggle('picked', selected);
     }
-    Entrate.draw(cv.getContext('2d'), ch, (now - start) * 0.06, 0, 0, cv.width, cv.height);
+    Entrate.draw(
+      cv.getContext('2d'),
+      ch,
+      late ? (now - arrival.start) * 0.06 : (now - start) * 0.06,
+      0,
+      0,
+      cv.width,
+      cv.height,
+      false,
+      late,
+    );
     const dt = Math.max(0, Math.min(0.06, (now - previous) / 1000));
     previous = now;
     if (velocity || y > 0) {
@@ -174,6 +186,9 @@ const Attesa = (() => {
   function mount(pick) {
     previewStage = null;
     if (pending !== null && pick === pending) {
+      arrival = Entrate.ritardo(COLLEGHI[pick])
+        ? { start: performance.now(), actor: COLLEGHI[pick] }
+        : null;
       Entrate.speak(COLLEGHI[pick]);
       voiceTime = performance.now();
       last = null;
@@ -195,7 +210,15 @@ const Attesa = (() => {
     nextDraw = 0;
     render(performance.now());
   }
+  function arriving(now) {
+    return arrival && (now - arrival.start) * 0.06 < 100;
+  }
+  function intro(c, now) {
+    if (!arriving(now)) return;
+    Entrate.draw(c, arrival.actor, (now - arrival.start) * 0.06, 440, 144, 400, 226, false, true);
+  }
   function startMatch(duel) {
+    if (!duel) arrival = null;
     choice = -1;
     previewStage = null;
     if (!duel || performance.now() - voiceTime > 2600) Snd.stopLine();
@@ -217,6 +240,7 @@ const Attesa = (() => {
     mount,
     render,
     startMatch,
+    intro,
     clock,
     pick: (i) => {
       pending = i;

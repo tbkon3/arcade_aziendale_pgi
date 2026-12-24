@@ -181,13 +181,75 @@ const Entrate = (() => {
     }
     return p;
   }
-  function draw(c, ch, t, x, y, w, h, flip = false) {
+  // Un solo sorteggio alla conferma. Nessuna estrazione durante hover, ridisegni o riconnessioni.
+  function ritardo(actor, rng = Math.random) {
+    return actor?.id === 'lescio' && rng() < 0.05;
+  }
+  function sedia(c, t, flip) {
+    c.save();
+    const arrivo = Math.max(0, Math.min(1, (t - 60) / 22));
+    c.translate((flip ? 1 : -1) * arrivo * 85, 5);
+    c.rotate(reduced ? 0 : 0.025 * Math.sin(t * 0.16) + 0.09 * arrivo);
+    c.fillStyle = '#24104044';
+    c.beginPath();
+    c.ellipse(0, 92, 85, 10, 0, 0, TAU);
+    c.fill();
+    line(c, 0, 50, 0, 79, ink, 14);
+    line(c, 0, 52, 0, 76, '#b3b0ca', 7);
+    for (const i of [-1, 0, 1]) {
+      line(c, 0, 74, i * 50, 88, ink, 6);
+      disc(c, i * 50, 90, 7, ink);
+      disc(c, i * 50 - 1, 89, 3, '#ccc9da');
+    }
+    rect(c, -50, -65, 100, 112, '#292438', 21, 5);
+    rect(c, -41, -55, 82, 94, '#524473', 18, 3);
+    rect(c, -31, -71, 62, 32, 12, ink, 3);
+    label(c, 'PGI', 0, -55, 20, gold);
+    for (const d of [-1, 1]) {
+      line(c, d * 60, 11, d * 57, 48, ink, 9);
+      rect(c, d * 60 - 16, 9, 32, 10, '#433458', 5, 3);
+      line(c, d * 34, -24, d * 34, 23, '#b4a1ed', 3);
+    }
+    rect(c, -59, 32, 118, 26, '#241933', 10, 4);
+    rect(c, -55, 32, 110, 13, '#977ed7', 6);
+    if (t < 60) {
+      rect(c, -190, -113, 380, 34, ink, 8);
+      note(c, 'Lescio sta per partecipare alla riunione…', 0, -96, 17, cream, 'center', 350);
+      rect(c, -48, -2, 96, 23, ink, 11);
+      for (let j = 0; j < 3; j++)
+        disc(c, j * 22 - 22, 10, 5, reduced || j === Math.floor(t / 9) % 3 ? gold : cream);
+    }
+    c.restore();
+  }
+  function inRitardo(c, t, actor, flip) {
+    sedia(c, t, flip);
+    if (t < 60) return;
+    const k = clamp((t - 60) / 24, 0, 1),
+      dir = flip ? -1 : 1;
+    const x = reduced ? 0 : -((1 - k) ** 2) * 290 * dir;
+    const step = reduced ? 0 : Math.sin(t * 0.57) * (1 - k);
+    const p = pose(actor.id, t - 60);
+    p.fl = [step * 1.1, -0.35];
+    p.bl = [-step * 1.1, -0.7];
+    p.lean = 0.38 * (1 - k);
+    p.y -= Math.abs(step) * 10;
+    c.save();
+    c.translate(x, 99);
+    c.scale(0.87 * dir, 0.87);
+    drawBody(c, actor, p, { time: t, idle: !reduced, expr: 'win' });
+    c.restore();
+    rect(c, dir * 107 - 68, -94, 136, 35, ink, 10);
+    label(c, 'ECCOMI!', dir * 107, -76, 24, cream);
+  }
+  function draw(c, ch, t, x, y, w, h, flip = false, late = false) {
     c.save();
     c.beginPath();
     c.rect(x, y, w, h);
     c.clip();
     c.translate(x + w / 2, y + h / 2);
     c.scale(w / 400, h / 226);
+    const elapsed = t;
+    if (late) t = Math.max(0, t - 60);
     if (reduced) t = 30;
     rect(c, -200, -113, 400, 226, gold);
     c.save();
@@ -197,6 +259,11 @@ const Entrate = (() => {
     c.globalAlpha = 0.46;
     c.drawImage(dots, -205, -115);
     c.globalAlpha = 1;
+    if (late && elapsed < 100) {
+      inRitardo(c, elapsed, ch, flip);
+      c.restore();
+      return;
+    }
     const inTime = reduced ? 1 : Math.min(t / 16, 1),
       walkIn = (1 - inTime) ** 3;
     c.translate((flip ? 1 : -1) * 145 * walkIn, 0);
@@ -233,5 +300,5 @@ const Entrate = (() => {
   function speak(actor) {
     Snd.say(actor.lines.pick, { actor });
   }
-  return { draw, icon, speak, routines };
+  return { draw, icon, speak, routines, ritardo };
 })();

@@ -546,7 +546,11 @@ class FightScene {
     f2.update(f1);
     for (const args of this.contacts) this.resolveHit(...args);
     this.contacts = null;
-    this.props = this.props.filter((p) => ++p.t <= p.life);
+    this.props = this.props.filter((p) => {
+      if (++p.t <= p.life) return true;
+      p.onExpire?.();
+      return false;
+    });
     for (const f of [f1, f2])
       if (['idle', 'walk', 'block'].includes(f.state)) f.faceOpp(this.opponentOf(f));
     this.pushApart();
@@ -650,6 +654,11 @@ class FightScene {
         (b.state === 'attack' || b.state === 'ult' ? 1 : 0),
     );
     for (const f of order) {
+      const call = this.props.find((p) => p.callTarget === f && p.t <= 38);
+      if (call) {
+        ctx.save();
+        AltraCall.pull(ctx, f.x, f.y, call.t, call.portal);
+      }
       if (
         f.state !== 'ult' ||
         f.ch.id !== 'salsa' ||
@@ -658,6 +667,7 @@ class FightScene {
       )
         drawFighterWorld(ctx, f, this);
       if (f.state === 'attack' && f.moveName === 'special' && f.action && f.st) f.action.draw(ctx);
+      if (call) ctx.restore();
       drawStatus(ctx, f, this);
     }
     for (const p of this.props) if (['front', 'screen'].includes(p.layer)) p.paint(ctx);

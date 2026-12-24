@@ -75,3 +75,33 @@ test('Il minutino mantiene nove colpi agli angoli, senza lasciare Barbara sospes
     assert.equal(g.props.length, 0);
   }
 });
+
+test('Lescio conserva la super delle call e usa la nuova battuta solo con la speciale', () => {
+  for (const right of [false, true])
+    for (const [x, expected] of [
+      [405, 928],
+      [920, 936],
+      [1190, 944],
+    ])
+      for (const mask of [64, 128]) {
+        const g = duel(right ? 7 : 2, right ? 2 : 7, 9);
+        const [actor, target] = right ? [g.f2, g.f1] : [g.f1, g.f2];
+        g.phase = 'fight';
+        actor.x = right ? 1010 : 270;
+        target.x = right ? 1280 - x : x;
+        actor.meter = 100;
+        const lines = new Set();
+        for (let i = 0; i < 430; i++) {
+          const input = i === 2 ? mask : 0;
+          step(g, right ? 0 : input, right ? input : 0);
+          if (actor.bubble) lines.add(actor.bubble.text);
+        }
+        assert.equal(target.hp, mask === 64 ? expected : 915);
+        assert.equal(actor.ch.ultName, 'LA CALL PER ORGANIZZARE LA CALL');
+        assert.equal(actor.ch.specialName, 'Ero nell’altra call!');
+        assert.equal(lines.has(actor.ch.lines.special), mask === 64);
+        assert.equal(lines.has(actor.ch.lines.closeCall), mask === 64);
+        assert.equal(lines.has(actor.ch.lines.ult), mask === 128);
+        assert.equal(g.props.length, 0);
+      }
+});

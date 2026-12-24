@@ -57,7 +57,7 @@ In **Palestra** scegli un personaggio e premi **Ascolta la voce**. Ogni pression
 
 I 14 personaggi usano profili vocali sintetici, con voci femminili per Regina delle Call, Muti-Kick, Papa-Faldone e Baldolomiti. Nella rissa senti il tuo ingresso, la tua super e la battuta finale del vincitore. La musica si abbassa durante il parlato.
 
-Le 81 clip italiane sono incluse nel gioco in `js/doppiaggio.js`. Sono state prodotte sul PC con [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) a partire da profili sintetici, con adattamenti di timbro, ritmo e pronuncia. Le clip non riproducono le voci reali dei colleghi. In partita non servono servizi esterni o modelli da installare. Se una clip non è riproducibile, il gioco prova le voci italiane locali disponibili sul dispositivo.
+Le clip italiane sono incluse nel gioco in `js/doppiaggio.js`. Le registrazioni originali usano [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M). Le nuove battute della speciale e della provocazione di Lescio usano una voce italiana di fantasia creata con Sound. Le clip non riproducono le voci reali dei colleghi. In partita non servono servizi esterni o modelli da installare. Se una clip non è riproducibile, il gioco prova le voci italiane locali disponibili sul dispositivo.
 
 ### Comandi
 

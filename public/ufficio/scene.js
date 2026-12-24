@@ -277,6 +277,16 @@ class SelectScene {
     const i = choose(this.index);
     Snd.sfx('confirm');
     this.changed = this.t;
+    if (Entrate.ritardo(COLLEGHI[i])) {
+      this.index = i;
+      this.late = true;
+      return;
+    }
+    this.confirmChoice(i);
+  }
+  confirmChoice(i) {
+    this.late = false;
+    this.changed = this.t;
     Entrate.speak(COLLEGHI[i]);
 
     if (!this.second) {
@@ -290,6 +300,15 @@ class SelectScene {
   }
   update() {
     this.t++;
+    if (this.late) {
+      if (press('back')) {
+        this.late = false;
+        return;
+      }
+      if (this.t - this.changed >= 100 || press('confirm') || mouse.click)
+        this.confirmChoice(this.index);
+      return;
+    }
     if (this.gallery) return this.gallery.update(this);
     if (
       StageMenu.canPick(App.stageRule, +this.second) &&
@@ -338,7 +357,11 @@ class SelectScene {
     const age = this.t - this.changed;
     note(
       c,
-      actor ? '«' + actor.lines.pick + '»' : 'Risorse umane ha già lanciato i dadi.',
+      this.late
+        ? 'In attesa di Lescio…'
+        : actor
+          ? '«' + actor.lines.pick + '»'
+          : 'Risorse umane ha già lanciato i dadi.',
       39,
       106,
       21,
@@ -435,7 +458,7 @@ class SelectScene {
       note(c, 'Ci pensa il reparto risorse umane.', 1045, 490, 20);
       return;
     }
-    Entrate.draw(c, a, age, 842, 28, 407, 226, true);
+    Entrate.draw(c, a, age, 842, 28, 407, 226, true, this.late);
     label(c, a.name, 862, 282, 37, cream, 'left', 365);
     note(c, a.who + '  ·  ' + a.role, 863, 314, 17, cyan, 'left', 362);
     c.save();
