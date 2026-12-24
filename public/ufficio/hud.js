@@ -186,6 +186,8 @@ function drawHUD(c, g) {
       cassano: 'ESCI DAL BUDGET!',
     }[f.ch.id];
     if (hint) label(c, hint, 36, 691, 23, cyan, 'left', 246);
+  } else if (g.partyTV) {
+    label(c, 'PGI ARCADE     •     PARTY MODE', 640, 692, 23, gold);
   } else if (g.demo) label(c, 'DEMO     •     PREMI INVIO PER TORNARE AL MENU', 640, 692, 26, gold);
   else if (vs) {
     note(c, 'G1   ' + Tasti.summary(0), 29, 692, 20, gold, 'left', 350);

@@ -95,6 +95,7 @@ function rumbles() {
 }
 function home() {
   return `${playing()}<section class="between intro"><div><p class="eyebrow">Bentornato nel ring, ${esc(data.me.name)}</p><h1>Partita libera</h1></div><div class="actions"><a class="chip" href="/ufficio/anteprime.html">I ${COLLEGHI.length} lottatori</a><a class="chip" href="/ufficio/mosse.html">Palestra</a>${cmd('Comandi', 'help')}${cmd('Effetti', 'motion')}</div></section>
+ <div class="between panel" style="background:#101010;color:white;padding:14px 22px"><div><h3 style="color:#ff8126">Party Mode · TV</h3><p>Il telefono diventa il tuo controller.</p></div><div class="actions"><a class="primary" href="/party">Entra in sala →</a><a href="/tv" target="_blank" rel="noopener">Apri TV ↗</a></div></div>
  <div class="modes">
  <a class="tile" href="/partita.html?mode=cpu" style="--tint:#f97316">${tag('1 giocatore')}<div class="art">${faceTag(0)}</div><div class="cap"><h2>Contro il PC</h2><i class="arrow">→</i><p>Scegli il rivale e uno dei tre livelli di difficoltà.</p></div></a>
  <button class="tile" data-action="vs" style="--tint:#222222">${tag('1 contro 1')}<div class="art pair">${faceTag(4, false, 'attack')}${faceTag(12, true, 'attack')}<strong>VS</strong></div><div class="cap"><h2>Sfida un collega</h2><i class="arrow">→</i><p>Stessa tastiera oppure un link per giocare in rete.</p></div></button>

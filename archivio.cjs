@@ -326,12 +326,28 @@ function progress(uid, pick = my8Pick) {
   put(costumeKey(uid, pick), String(current.count + 1));
   return reward(uid, pick);
 }
+function padFor(uid) {
+  return JSON.parse(
+    get('pad.' + uid) ?? '{"left":false,"stick":true,"vibrate":true,"size":100,"offset":0}',
+  );
+}
 function keysFor(uid) {
   const saved = JSON.parse(get('keys.' + uid) ?? 'null');
   return Tasti.valid(saved) ? saved : Tasti.defaults;
 }
 function action(u, b) {
   const uid = u.id;
+  if (b.action === 'pad') {
+    const { left, stick, vibrate, size, offset } = b.pad || {};
+    check(
+      [left, stick, vibrate].every((x) => typeof x === 'boolean') &&
+        integer(size, 75, 120) &&
+        integer(offset, -12, 12),
+      'Controlla i comandi.',
+    );
+    put('pad.' + uid, JSON.stringify({ left, stick, vibrate, size, offset }));
+    return padFor(uid);
+  }
   if (b.action === 'keys') {
     check(Tasti.valid(b.keys), 'Scegli un tasto valido e diverso per ogni comando.');
     put('keys.' + uid, JSON.stringify(b.keys));
@@ -489,6 +505,9 @@ function turn(uid) {
   return null;
 }
 module.exports = {
+  padFor,
+  awards,
+  training,
   keysFor,
   my8,
   reward,

@@ -118,6 +118,22 @@ class Rissa {
       dead: 0,
       dash: 0,
     }));
+    // Solo la regia server può impostare le varianti Party.
+    this.teamMode = ['teams', 'boss'].includes(format.variant);
+    if (this.teamMode) {
+      const boss = format.variant === 'boss';
+      const sides = [0, 0];
+      for (const f of this.people) {
+        f.team = boss ? Number(!f.uid) : (players[f.i]?.team ?? Number(sides[0] > sides[1]));
+        sides[f.team]++;
+        if (boss && !f.uid) {
+          f.boss = true;
+          f.hp = f.maxHp = Math.round(MAX_HP * (1.7 + players.length * 0.9));
+          f.mp = 85;
+        }
+      }
+      check(sides.every(Boolean), 'Servono due squadre.');
+    }
     this.order = shuffle(this.people);
     this.order.forEach((f, i) => {
       const wave = Math.floor(i / batch);
@@ -133,6 +149,13 @@ class Rissa {
   event(f, type, extra = 0, ...details) {
     this.events.push([++this.serial, type, f.i, Math.round(f.x), Math.round(f.y), extra, ...details]);
     if (this.events.length > 32) this.events.shift();
+  }
+  crowd(effect) {
+    for (const f of this.people.filter((p) => this.alive(p))) {
+      if (effect === 'coffee') f.mp = Math.min(100, f.mp + 40);
+      if (effect === 'cake') f.hp = Math.min(f.maxHp || MAX_HP, f.hp + 65);
+      if (effect === 'rush') this.rush = this.time + 360;
+    }
   }
   alive(f) {
     return !f.dead && this.time >= f.enter;
@@ -153,7 +176,10 @@ class Rissa {
     // Scudo d'ingresso, scatto e recupero dopo una super restano validi.
     if ((ultimate ? b.protected : b.inv) > 0 || b.dead || this.time < b.enter + SHIELD) return;
     const guarded = b.guard && !ultimate;
-    const power = Math.round(base * (a.uid ? 1 : ultimate ? 0.72 : 0.82) * (guarded ? 0.15 : 1));
+    if (this.teamMode && a.team === b.team) return;
+    const power = Math.round(
+      base * (a.boss ? 1.55 : a.uid ? 1 : ultimate ? 0.72 : 0.82) * (guarded ? 0.15 : 1),
+    );
     a.dmg += Math.min(power, b.hp);
     if (guarded) b.blocks++;
     b.hp = Math.max(0, b.hp - power);
@@ -176,7 +202,7 @@ class Rissa {
     this.event(b, 'out', a ? a.i : -1);
     if (a) {
       a.kills++;
-      a.hp = Math.min(MAX_HP, a.hp + 50);
+      a.hp = Math.min(a.maxHp || MAX_HP, a.hp + 50);
     }
   }
   ai(f, target) {
@@ -217,7 +243,9 @@ class Rissa {
       if (f.dead) continue;
       const shield = time < f.enter + SHIELD,
         human = inputs.has(f.uid);
-      const near = active.filter((o) => o !== f && !o.dead).sort((a, b) => dist(f, a) - dist(f, b));
+      const near = active
+        .filter((o) => o !== f && !o.dead && (!this.teamMode || o.team !== f.team))
+        .sort((a, b) => dist(f, a) - dist(f, b));
       let mask = inputs.get(f.uid) ?? 0;
       if (!human && !shield) {
         const target = near.find((o) => time >= o.enter + SHIELD && (pressure.get(o) || 0) < 2);
@@ -238,7 +266,8 @@ class Rissa {
       const v =
         (3.75 + roster[f.pick].stats.velocita * 0.23) *
         (f.guard ? 0.48 : f.wait ? 0.67 : 1) *
-        (human ? 1 : 0.64) *
+        (human || f.boss ? 1 : 0.64) *
+        (this.rush > time ? 1.42 : 1) *
         (dx && dy ? Math.SQRT1_2 : 1);
       f.dx = f.stun ? 0 : dx * v;
       f.dy = f.stun ? 0 : dy * v * 0.64;
@@ -303,7 +332,7 @@ class Rissa {
       }
       f.action = type;
       f.t = Math.min(length, 18);
-      f.wait = length;
+      f.wait = f.boss ? Math.ceil(length * 0.68) : length;
       if (type === 'ult') {
         f.mp = 0;
         f.ults++;
@@ -318,7 +347,7 @@ class Rissa {
       const { f, type, range, width, damage, force } = attacks[(i + time) % attacks.length];
       if (f.dead || f.stun) continue;
       for (const o of active) {
-        if (o === f || o.dead) continue;
+        if (o === f || o.dead || (this.teamMode && f.team === o.team)) continue;
         if (type === 'ult') {
           const d = Math.hypot(f.x - o.x, (f.y - o.y) * superMove.depth);
           if (d > range) continue;
@@ -333,12 +362,27 @@ class Rissa {
       }
     }
     const left = this.people.filter((p) => !p.dead);
-    if (left.length <= 1 || time >= 9000) {
+    if (
+      left.length <= 1 ||
+      time >= 9000 ||
+      (this.teamMode && new Set(left.map((f) => f.team)).size < 2)
+    ) {
       this.finished = true;
       this.ranking = this.order
         .slice()
         .sort((a, b) => (b.dead || 1e9) - (a.dead || 1e9) || b.hp - a.hp || b.kills - a.kills)
         .map((f) => f.i);
+      if (this.teamMode) {
+        const health = [0, 0];
+        for (const p of left) health[p.team] += p.hp;
+        this.winningTeam =
+          health[0] === health[1] ? this.people[this.ranking[0]].team : Number(health[1] > health[0]);
+        this.ranking.sort(
+          (a, b) =>
+            Number(this.people[b].team === this.winningTeam) -
+            Number(this.people[a].team === this.winningTeam),
+        );
+      }
     }
   }
   snapshot() {

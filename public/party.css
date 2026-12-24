@@ -1,0 +1,882 @@
+.broadcast,
+.pgiPhone,
+.pairScreen {
+  --bar: 0px;
+  --fire: #ff7819;
+  --cream: #fffaf0;
+  --stage: #101012;
+}
+.pairScreen,
+.broadcast,
+.pgiPhone:not(.running) {
+  background:
+    radial-gradient(#ffffff12 1px, transparent 1.5px) 0 0/7px 7px,
+    linear-gradient(115deg, #161618 0 70%, #1e1e21 70% 73%, #171719 73%);
+  color: white;
+}
+.pairScreen {
+  display: grid;
+  place-items: center;
+}
+.pairScreen main,
+#air main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24vw;
+  align-items: center;
+  gap: 4vw;
+}
+.pairScreen main {
+  width: 89vw;
+}
+.pgBrand {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font: normal 2.2vw/1 var(--font);
+  letter-spacing: 0.015em;
+  color: #fff;
+}
+.pgBrand img {
+  height: 1.55em;
+}
+.pgBrand em,
+#air footer b {
+  background: var(--fire);
+  color: #110f0b;
+  transform: skew(-8deg);
+  padding: 0.12em 0.26em;
+}
+.pairScreen .kicker {
+  margin: 6vh 0 2vh;
+}
+.kicker {
+  font:
+    bold 1.1vw/1.3 'Segoe UI',
+    sans-serif;
+  color: var(--fire);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+.pairScreen h1 {
+  font-size: min(10vw, 18vh);
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+}
+.pairScreen h1 i {
+  color: var(--fire);
+  font-style: normal;
+}
+.pairScreen h1 + p {
+  font-size: 1.7vw;
+  margin: 4vh 0 1vh;
+  max-width: 39vw;
+}
+.pairScreen small,
+.qrBox span {
+  font-size: 1.12vw;
+}
+.qrBox {
+  background: var(--cream);
+  padding: 1.4vw 1.4vw 1.8vw;
+  color: var(--ink);
+  border-radius: 1vw;
+  box-shadow: 0.6vw 0.6vw var(--fire);
+  border: 0.25vw solid black;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+}
+.qrBox strong {
+  font: 2.08vw/1.2 var(--font);
+  text-transform: uppercase;
+}
+.qrBox img {
+  display: block;
+  width: min(19vw, 33vh);
+  margin: 0.85vw auto;
+  border: 2px solid #111;
+}
+.qrBox span {
+  font-weight: 700;
+}
+.qrBox b {
+  font: 4.15vw/1.15 var(--font);
+  letter-spacing: 0.06em;
+}
+.qrBox small {
+  font-size: 1vw;
+}
+.broadcast #lobby {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+#air {
+  height: 100dvh;
+  padding: 3.6vh 4.2vw 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) 9vh;
+  gap: 2vh;
+  overflow: hidden;
+}
+#air header,
+#air footer {
+  display: flex;
+  align-items: center;
+  gap: 2vw;
+}
+#air header {
+  border-bottom: 1px solid #fff3;
+  padding-bottom: 2vh;
+}
+#tvName {
+  font-weight: 600;
+  color: #ddd;
+  font-size: 1.4vw;
+  margin-right: auto;
+}
+#tvSound {
+  font-size: 1.22vw;
+  border: 1px solid #ffffff5e;
+  border-radius: 4em;
+  padding: 0.35em 1em;
+}
+#air footer {
+  margin: 0 -4.2vw;
+  padding: 0 4vw;
+  background: #050505;
+  color: #f9f9f9;
+  font-weight: 600;
+  font-size: 1.55vw;
+  border-top: 3px solid var(--fire);
+}
+#air footer b {
+  white-space: nowrap;
+  font: 2vw/1.1 var(--font);
+  padding: 0.24em 0.55em;
+}
+#program {
+  min-width: 0;
+}
+#phase {
+  font: min(6vw, 10vh) / 1 var(--font);
+  margin: 1vh 0 2vh;
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.demo {
+  position: relative;
+  width: min(100%, 85vh);
+  border: 0.23vw solid #fff;
+  border-radius: 0.65vw;
+  overflow: hidden;
+}
+.demo canvas {
+  display: block;
+  width: 100%;
+}
+.demo b {
+  position: absolute;
+  left: 1vw;
+  bottom: 1vw;
+  font: 1.2vw var(--font);
+  background: var(--fire);
+  padding: 0.25em 0.6em;
+  color: black;
+}
+#tvRail {
+  font-weight: bold;
+  font-size: 1.4vw;
+  margin-top: 1.6vh;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff9ed;
+}
+.lineTV {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 0.8vw;
+  max-width: calc(var(--cols) * 24vw);
+}
+.lineTV article {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: linear-gradient(120deg, #383839, #1c1c1e);
+  border: 0.16vw solid var(--tone);
+  border-radius: 0.65vw;
+  overflow: hidden;
+  animation: airIn 0.32s ease-out both;
+}
+.lineTV strong,
+.lineTV span,
+.lineTV small {
+  display: block;
+  text-align: center;
+  width: 100%;
+  padding: 0.4vh 0.1vw;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lineTV strong {
+  background: var(--tone);
+  color: #101010;
+  font-size: clamp(1vw, 1.3vw, 2.4vh);
+}
+.lineTV canvas,
+.lineTV article > b {
+  width: 100%;
+  height: min(14vw, 23vh);
+  object-fit: contain;
+  display: grid;
+  place-items: center;
+  font: 9vh var(--font);
+  animation: airBounce 1.7s infinite ease-in-out alternate;
+  animation-delay: calc(-0.2s * var(--n));
+}
+.lineTV span {
+  font: 1.55vw var(--font);
+}
+.lineTV small {
+  color: var(--tone);
+  font-size: 1.1vw;
+  font-weight: bold;
+}
+.lineTV:has(article:nth-child(6)) canvas,
+.lineTV:has(article:nth-child(6)) article > b {
+  height: 11vh;
+}
+.lineTV:has(article:nth-child(6)) span {
+  font-size: 1.12vw;
+}
+.lineTV:has(article:nth-child(10)) strong {
+  font-size: 1.02vw;
+}
+.tvTable {
+  display: grid;
+  gap: 0.7vh;
+}
+.tvTable h3 {
+  font-size: 2.2vw;
+}
+.tvTable article {
+  display: grid;
+  grid-template-columns: 20% 32% 16% 32%;
+  align-items: center;
+  padding: 1vh 1vw;
+  background: #ffffff16;
+  font-size: 1.5vw;
+}
+.tvTable b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tvTable strong {
+  text-align: center;
+}
+.tvTable small {
+  color: inherit;
+  font-weight: bold;
+  font-size: 1vw;
+}
+.tvTable .current {
+  background: var(--fire);
+  color: #101010;
+}
+#program .champions {
+  color: var(--ink);
+  padding: 1vw;
+}
+#program .champions button {
+  display: none;
+}
+.airSignal {
+  position: fixed;
+  z-index: 20;
+  bottom: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--fire);
+  color: #111;
+  border: 0.2vw solid black;
+  box-shadow: 0.3vw 0.3vw black;
+  padding: 0.3em 0.8em;
+  border-radius: 0.3em;
+  font: 2.3vw var(--font);
+  text-transform: uppercase;
+  animation: airCue 2.8s both;
+  pointer-events: none;
+}
+.airSignal.react {
+  font-size: 6vw;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  left: var(--pos);
+  animation: cheer 2.8s both;
+}
+@keyframes airIn {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@keyframes airBounce {
+  to {
+    transform: translateY(-3%) rotate(2deg);
+  }
+}
+@keyframes airCue {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 80%);
+  }
+  12%,
+  84% {
+    opacity: 1;
+    transform: translate(-50%, 0) rotate(-2deg);
+  }
+}
+@keyframes cheer {
+  from {
+    transform: translate(-50%, 0) rotate(-20deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -46vh) rotate(25deg);
+  }
+}
+.door,
+.pocket {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 0;
+}
+.door {
+  max-width: 500px;
+  padding: 5vh 20px;
+}
+.door h1,
+.pocket h1 {
+  color: var(--fire);
+  font-size: clamp(30px, 5vw, 47px) !important;
+}
+.door input,
+.door select,
+.pocket select {
+  background: white;
+  color: #101010;
+}
+.door .pgBrand,
+.pocket .pgBrand {
+  font-size: 22px;
+}
+.door details,
+dialog:has(#formatTip) details {
+  border-top: 1px solid #9997;
+  padding-top: 15px;
+}
+.door summary,
+dialog:has(#formatTip) summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+.door form,
+.door details p {
+  margin: 12px 0;
+}
+.pocket .playerPicker,
+.pocket .panel,
+.pocket .notice,
+.pocket .chip,
+.pocket .secondary,
+.door .chip {
+  color: var(--ink);
+}
+.pocket .chip,
+.door .chip {
+  background: white;
+}
+.pocket .botButtons button {
+  margin: 0;
+}
+.pocket .botPicker {
+  margin: 0;
+}
+.pocket .playerPicker {
+  margin: 0;
+}
+.pocket #partyClock {
+  position: sticky;
+  top: 3px;
+  z-index: 4;
+  background: var(--fire);
+  color: black;
+  text-align: center;
+  border-radius: 10px;
+}
+.padFields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  padding: 12px;
+  background: #ededed;
+}
+.padFields label {
+  flex: 1;
+  min-width: 130px;
+}
+.padFields select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 8px;
+  font-size: 16px;
+}
+.pocket .launch button,
+.padFields button {
+  flex: auto;
+}
+.pocket .eyebrow {
+  color: #fff;
+}
+.pocket .row {
+  gap: 7px;
+}
+.pocket h3 {
+  margin-bottom: 10px;
+}
+.pocket .chip {
+  font-size: 14px;
+  padding: 8px 10px;
+}
+.pgiPhone dialog,
+.broadcast dialog {
+  color: #101010;
+}
+.pgiPhone dialog input[type='range'] {
+  padding: 0;
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .pocket.stack {
+    padding: 10px 0 32px;
+    gap: 10px;
+  }
+  .pocket .primary,
+  .pocket .secondary {
+    font-size: 18px;
+    padding: 9px 13px;
+  }
+  .pocket .between {
+    gap: 7px;
+  }
+  .pocket .pgBrand {
+    font-size: 18px;
+  }
+  .pocket .eyebrow {
+    font-size: 10px;
+  }
+  .padFields {
+    padding: 8px;
+  }
+  .padFields label {
+    font-size: 12px;
+  }
+  .padFields select {
+    max-width: 56vw;
+  }
+}
+#handset {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at bottom, #303033, #111 75%);
+  color: white;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  --unit: min(10vw, 21dvh);
+}
+#handset header,
+#handset .gauges label,
+#padFloor,
+#padMid,
+#handset .gauges {
+  display: flex;
+  align-items: center;
+  gap: 1.6vw;
+}
+#handset header {
+  border-top: 5px solid var(--tone);
+  min-height: 14dvh;
+  white-space: nowrap;
+  font-size: clamp(12px, 1.9vw, 19px);
+}
+#handset header .avatar {
+  width: min(7vw, 12vh);
+}
+#handset header strong {
+  font: 2.6vw var(--font);
+  color: var(--tone);
+}
+#handset header button,
+#padMid button,
+#audienceExit,
+#curve button {
+  border: 2px solid #fff4;
+  padding: 0.45em 0.75em;
+  background: #1a1a1c;
+  color: white;
+  border-radius: 20px;
+  font-weight: bold;
+}
+#handset .gauges {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+}
+#handset .gauges label {
+  font-size: 0.85em;
+  justify-content: space-between;
+}
+#handset .gauges i {
+  width: 73%;
+  height: 1.4dvh;
+  background: #555;
+  border-radius: 20px;
+  overflow: hidden;
+}
+#handset .gauges b {
+  display: block;
+  height: 100%;
+  background: #a2e36f;
+}
+#handset .gauges #pm {
+  background: var(--tone);
+}
+#padFloor {
+  position: absolute;
+  inset: 17% 3% 3%;
+  justify-content: space-around;
+  transform: translateY(clamp(-6vh, var(--offset), 6vh));
+}
+#handset.lefty #padFloor {
+  flex-direction: row-reverse;
+}
+#padMid {
+  flex-direction: column;
+  gap: 5px;
+  width: 16vw;
+  text-align: center;
+  font-size: clamp(12px, 1.8vw, 22px);
+}
+#padStatus,
+#padLink {
+  color: var(--tone);
+  font-weight: bold;
+  font-size: 1em;
+}
+#padMid #fullPad {
+  padding: 0.1em 0.5em;
+  font-size: 20px;
+}
+.direction {
+  width: 32vw;
+  display: grid;
+  place-items: center;
+}
+#handset .thumb,
+.cross {
+  width: calc(var(--unit) * 2.64 * var(--scale));
+  aspect-ratio: 1;
+  border: 3px solid #fff3;
+  border-radius: 50%;
+  background: #0b0b0b;
+  box-shadow:
+    0 0 0 6px #0005,
+    inset 0 0 16px #000;
+}
+#handset .thumb {
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(90deg, transparent 48%, #ffffff24 48% 52%, transparent 52%),
+    linear-gradient(transparent 48%, #ffffff24 48% 52%, transparent 52%), #101010;
+}
+.thumb i {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 20%, #fff5, transparent 58%), var(--tone);
+  width: 46%;
+  height: 46%;
+  box-shadow: 0 6px 0 #0009;
+  transform: translate(calc(var(--x, 0%) * 2), calc(var(--y, 0%) * 2));
+}
+.cross,
+.hits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1vw;
+}
+.cross {
+  gap: 0;
+  grid-template-areas: '. u .' 'l . r' '. d .';
+}
+.cross button:nth-child(1) {
+  grid-area: u;
+}
+.cross button:nth-child(2) {
+  grid-area: l;
+}
+.cross button:nth-child(3) {
+  grid-area: r;
+}
+.cross button:nth-child(4) {
+  grid-area: d;
+}
+.hits button,
+.cross button {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  background: #3d3d42;
+  color: white;
+  font: calc(var(--unit) * 0.215) var(--font);
+  text-transform: uppercase;
+  box-shadow:
+    0 5px 0 #0008,
+    inset 0 0 0 2px #fff3;
+  touch-action: none;
+}
+.hits button {
+  width: calc(var(--unit) * var(--scale));
+}
+.hits [data-bit='16'],
+.hits [data-bit='32'] {
+  background: var(--tone);
+  color: black;
+}
+.hits [data-bit='128'] {
+  color: #ff9944;
+  border: 3px solid var(--fire);
+}
+.charged .hits [data-bit='128'] {
+  background: var(--fire);
+  color: black;
+  box-shadow: 0 0 22px var(--fire);
+}
+#handset button.down:not(.thumb) {
+  background: white;
+  color: black;
+  transform: translateY(4px);
+}
+#handset.seeRing {
+  background: transparent;
+}
+#handset.seeRing .gauges,
+#handset.seeRing header strong,
+#handset.seeRing .avatar {
+  visibility: hidden;
+}
+.seeRing #padFloor {
+  top: 43%;
+  opacity: 0.6;
+  --unit: min(8vw, 16dvh);
+}
+#handset.out #padFloor,
+.rotateHint {
+  display: none;
+}
+#audienceExit,
+#curve {
+  position: fixed;
+  z-index: 8;
+}
+#audienceExit {
+  top: 5px;
+  left: 5px;
+}
+#curve {
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #101010db;
+  color: white;
+  width: max-content;
+  max-width: 100vw;
+  text-align: center;
+  border-radius: 12px;
+  padding: 4px;
+}
+#curve button {
+  padding: 5px 8px;
+  font-size: 13px;
+}
+#curve button[data-react] {
+  font-size: 21px;
+  padding: 0.2em 0.35em;
+}
+#curve button.voted {
+  background: var(--fire);
+  color: black;
+}
+@media (orientation: portrait) {
+  #handset {
+    --unit: min(23vw, 13dvh);
+  }
+  #handset header {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-content: center;
+    gap: 5px;
+  }
+  #handset header strong {
+    font-size: 5vw;
+  }
+  #handset .gauges {
+    flex-basis: 100%;
+    order: 5;
+  }
+  #padFloor,
+  #handset.lefty #padFloor {
+    flex-direction: column;
+    transform: none;
+    inset: 16% 2% 5%;
+  }
+  #handset.lefty #padFloor {
+    flex-direction: column-reverse;
+  }
+  #padMid {
+    width: auto;
+    flex-direction: row;
+  }
+  .direction {
+    width: auto;
+  }
+  .rotateHint {
+    display: block;
+    position: absolute;
+    bottom: 1%;
+    width: 95%;
+    text-align: center;
+    font-size: 13px;
+  }
+  .seeRing #padFloor {
+    --unit: 14vw;
+  }
+  .seeRing .rotateHint {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lineTV article,
+  .lineTV canvas,
+  .lineTV article > b,
+  .airSignal {
+    animation: none;
+  }
+}
+
+.silly {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1vw;
+}
+.silly article {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  animation: airIn 0.4s both;
+  animation-delay: calc(0.12s * var(--n));
+  background: #ffffff14;
+  border-left: 5px solid var(--fire);
+  padding: 0.55vw;
+}
+.silly canvas {
+  width: 5.7vw;
+}
+.silly h3 {
+  font-size: 1.55vw;
+  color: var(--fire);
+}
+.silly span {
+  font-size: 1.26vw;
+  overflow-wrap: anywhere;
+}
+.pgiPhone details .row {
+  margin: 12px auto;
+}
+.pgiPhone .toast,
+.broadcast .toast {
+  color: white;
+}
+.pgiPhone #handset.seeRing.out {
+  pointer-events: none;
+}
+#handset.out header button {
+  pointer-events: auto;
+}
+.pocket .champions h2,
+#program .champions h2 {
+  color: white;
+  text-shadow: 0 2px 3px black;
+}
+#air .pgBrand img,
+.pairScreen .pgBrand img,
+.pocket .pgBrand img {
+  background: white;
+  border-radius: 50%;
+  padding: 0.08em;
+}
+@media (max-width: 400px) and (orientation: portrait) {
+  #handset header strong {
+    font-size: 4vw;
+  }
+  #handset header button {
+    padding: 0.35em 0.6em;
+  }
+}
+
+#correspondent {
+  width: 4.7vw;
+  flex-shrink: 0;
+  align-self: end;
+  display: flex;
+}
+#correspondent canvas {
+  width: 100%;
+  transform: rotate(var(--tilt));
+  filter: drop-shadow(0 3px #000);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #correspondent canvas {
+    animation:
+      reporter 0.5s ease-out both,
+      airBounce 0.7s ease-in-out 0.5s infinite alternate;
+  }
+  @keyframes reporter {
+    from {
+      transform: translateY(120%) rotate(-22deg);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+}
+#air footer {
+  gap: 1.2vw;
+  font-size: 1.44vw;
+}

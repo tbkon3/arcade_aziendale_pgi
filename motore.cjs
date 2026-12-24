@@ -34,9 +34,9 @@ const env = {
 const src = lib
   .map((n) => fs.readFileSync(path.join(__dirname, 'public', n + '.js'), 'utf8'))
   .join('\n');
-const { FightScene, COLLEGHI } = new Function(
+const { FightScene, COLLEGHI, AICtrl, Input } = new Function(
   ...Object.keys(env),
-  src + '\nreturn {FightScene,COLLEGHI}',
+  src + '\nreturn {FightScene,COLLEGHI,AICtrl,Input}',
 )(...Object.values(env));
 function duel(a, b, seed, rules) {
   return new FightScene(COLLEGHI[a], COLLEGHI[b], { mode: 'lan', seed, autoBlock: true, rules });
@@ -47,4 +47,18 @@ function step(g, x, y) {
   g.advance();
   if (g.phase === 'over') return [g.f1.wins, g.f2.wins];
 }
-module.exports = { duel, step, roster: COLLEGHI.map((c) => ({ name: c.short, stats: c.stats })) };
+// Calcola unicamente i comandi: arbitro e schermi riproducono gli stessi bit.
+function computer(level) {
+  const ai = new AICtrl(level);
+  return (g) => {
+    if (g.phase !== 'fight' || g.hitstop > 0) return 0;
+    const actions = ai.get(g.f2, g.f1, g);
+    return Input.keys.reduce((n, k, i) => (actions[k] ? n | (1 << i) : n), 0);
+  };
+}
+module.exports = {
+  duel,
+  step,
+  computer,
+  roster: COLLEGHI.map((c) => ({ name: c.short, stats: c.stats })),
+};

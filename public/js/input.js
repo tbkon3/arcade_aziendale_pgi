@@ -47,7 +47,12 @@ const Input = (() => {
   function pollPad() {
     padPrev = padHeld;
     padHeld = {};
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let pads = [];
+    try {
+      pads = navigator.getGamepads?.() ?? [];
+    } catch {
+      /* I comandi touch restano disponibili. */
+    }
     let p = null;
     for (const x of pads)
       if (x && x.connected) {
@@ -67,6 +72,7 @@ const Input = (() => {
     padHeld.special = b(2);
     padHeld.ult = b(3);
     padHeld.taunt = b(4);
+    padHeld.dash = b(6);
     padHeld.block = b(5) || b(7) || padHeld.down;
     padHeld.confirm = b(0) || b(9);
     padHeld.back = b(1);

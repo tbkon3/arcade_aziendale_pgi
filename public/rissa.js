@@ -286,7 +286,7 @@ class RissaView {
         ch = this.costumes[i],
         mine = i === this.self;
       const [, , dir, hp, mp, action, t, guard, dead, kills, walking, inv] = a;
-      const z = (0.49 + 0.00043 * (y - 278)) * (mine ? 1.13 : 1),
+      const z = (0.49 + 0.00043 * (y - 278)) * (f.boss ? 1.6 : mine ? 1.13 : 1),
         ph = Math.sin(this.t * 0.28 + i),
         p = basePose();
       let expr = 'normal';
@@ -336,7 +336,8 @@ class RissaView {
       if (ch.id === 'olivari') {
         for (const e of supers) if (e.i === i) Caos.draw(c, e, busy, x, y);
       }
-      const top = y - z * 216;
+      const top = Math.max(117, y - z * 216);
+      const tint = f.team === 0 ? '#ff8b38' : f.team === 1 ? '#69caff' : null;
       if (mine) marker = [x, top];
       else if (!focus) {
         const full = f.uid || this.self === -1 || me?.[8];
@@ -346,11 +347,22 @@ class RissaView {
           rect(c, x - w / 2, yy - 22, w, 25, ink, 5);
           note(
             c,
-            f.uid ? f.name : 'BOT · ' + f.name,
+            f.boss
+              ? 'BOSS'
+              : f.uid
+                ? (typeof Party !== 'undefined' && Party.enabled
+                    ? PartyShow.mark(i) + ' P' + (i + 1) + ' · '
+                    : '') + f.name
+                : 'BOT · ' + f.name,
             x,
             yy - 10,
             15,
-            f.uid ? cyan : cream,
+            tint ||
+              (f.uid && typeof Party !== 'undefined' && Party.enabled
+                ? PartyShow.color(i)
+                : f.uid
+                  ? cyan
+                  : cream),
             'center',
             w - 8,
           );
@@ -364,9 +376,9 @@ class RissaView {
             c,
             x - w / 2 + 2,
             yy + 2,
-            (w - 4) * clamp(hp / s.maxHp, 0, 1),
+            (w - 4) * clamp(hp / (f.maxHp || s.maxHp), 0, 1),
             5,
-            hp < s.maxHp * 0.25 ? red : '#f97316',
+            hp < (f.maxHp || s.maxHp) * 0.25 ? red : tint || '#f97316',
             2,
           );
         }

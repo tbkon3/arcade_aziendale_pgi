@@ -5,6 +5,13 @@ const S = require('./archivio.cjs'),
   R = require('./stanze.cjs'),
   { check, rulesFor, walkover } = require('./tornei.cjs');
 const Local = require('./locali.cjs');
+const Party = require('./party.cjs');
+const screens = new Map();
+const tvAssets = new Set(['/trofeo.svg', ...assetsForTV()]);
+function assetsForTV() {
+  const html = fs.readFileSync(path.join(__dirname, 'public/partita.html'), 'utf8');
+  return Array.from(html.matchAll(/(?:src|href)="(\/[^"]+)"/g), (m) => m[1]);
+}
 const { roster } = require('./motore.cjs');
 const env = process.env,
   listen = env.CLUB_HOST || '127.0.0.1',
@@ -30,6 +37,9 @@ function read(dir = '') {
 }
 read();
 const open = new Set([
+  '/tv-pair.html',
+  '/tv-pair.js',
+  '/party.css',
   '/accesso.html',
   '/club.css',
   '/accesso.js',
@@ -38,7 +48,10 @@ const open = new Set([
   '/logo-progaming.svg',
 ]);
 const attempts = new Map();
-setInterval(() => attempts.clear(), 60000).unref();
+setInterval(() => {
+  attempts.clear();
+  screens.clear();
+}, 60000).unref();
 async function request(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
@@ -59,7 +72,17 @@ async function request(req, res) {
     const url = new URL(req.url, origin),
       p = url.pathname;
     const u = S.account(req.headers.cookie);
+    const d = Party.display(req.headers.cookie);
     if (req.method === 'GET') {
+      if (p === '/api/tv' || p === '/api/tv/qr' || p.startsWith('/api/tv/live/')) {
+        check(d, 'Riapri la TV.', 401);
+        if (p === '/api/tv') return send(Party.tvState(d));
+        if (p === '/api/tv/qr') {
+          res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+          return res.end(Party.qrPath(d, origin));
+        }
+        return Party.watch(d, p.slice('/api/tv/live/'.length), res);
+      }
       if (p === '/favicon.ico') {
         res.writeHead(204);
         return res.end();
@@ -92,7 +115,23 @@ async function request(req, res) {
         return send({}, 404);
       }
       let asset = p === '/' ? '/index.html' : p;
-      if (!u && !open.has(asset)) {
+      if (p === '/tv') {
+        if (!d) {
+          const ip = req.socket.remoteAddress;
+          screens.set(ip, (screens.get(ip) || 0) + 1);
+          check(screens.get(ip) <= 12, 'Attendi un minuto.', 429);
+          res.setHeader(
+            'Set-Cookie',
+            'pgi_tv=' +
+              Party.openTV() +
+              '; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200' +
+              (origin.startsWith('https:') ? '; Secure' : ''),
+          );
+        }
+        asset = d?.hall ? '/partita.html' : '/tv-pair.html';
+      }
+      if (p === '/party') asset = u ? '/partita.html' : '/accesso.html';
+      if (!u && !open.has(asset) && !(d?.hall && (p === '/tv' || tvAssets.has(asset)))) {
         if (asset === '/index.html' || asset.endsWith('.html')) asset = '/accesso.html';
         else return send({}, 401);
       }
@@ -148,6 +187,14 @@ async function request(req, res) {
       cookie('');
       return send({});
     }
+    if (p === '/api/party') {
+      if (['join', 'pair'].includes(b.action)) {
+        const key = 'party:' + u.id;
+        attempts.set(key, (attempts.get(key) || 0) + 1);
+        check(attempts.get(key) <= 35, 'Attendi un minuto per rientrare.', 429);
+      }
+      return send(Party.command(u, b));
+    }
     if (p === '/api/new') {
       const openRooms = [...R.rooms.values()].filter((r) => r.creator === u.id && !r.members.length);
       check(openRooms.length < 10, 'Troppe stanze vuote.');
@@ -198,6 +245,7 @@ server.on('error', (e) => {
 });
 server.listen(port, listen, () => {
   R.timers();
+  setInterval(Party.sweep, 250).unref();
   console.log(
     'Vendicatori | ' +
       (env.CLUB_ORIGIN || (tls ? 'https' : 'http') + '://' + listen + ':' + server.address().port),

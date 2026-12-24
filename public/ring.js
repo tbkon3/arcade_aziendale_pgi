@@ -1,10 +1,10 @@
 'use strict';
 const params = new URLSearchParams(location.search),
-  room = params.get('room'),
   localMode = params.get('mode');
-const watching = !!room && params.get('watch') === '1';
+let room = Party.enabled ? null : params.get('room'),
+  watching = !!room && params.get('watch') === '1';
 App.slot = 0;
-const relay = room ? null : new Trasmissione($('#cast'));
+const relay = room || Party.enabled ? null : new Trasmissione($('#cast'));
 let connection,
   uid,
   conn,
@@ -39,6 +39,7 @@ function hold(s) {
 }
 const sendPlay = (action, body = {}) => api('play', { room, conn, action, ...body });
 function failed(text) {
+  if (Party.enabled) return Party.recover(text);
   if (connection) connection.close();
   view('finish');
   $info.textContent = 'Stanza chiusa';
@@ -233,7 +234,7 @@ function begin(m) {
   oldMask = -1;
   hold('');
   view('board');
-  touchKeys(m.kind === 'rumble');
+  if (!Party.enabled) touchKeys(m.kind === 'rumble');
   App.slot = m.players.findIndex((p) => p.uid === uid);
   $('#spectators').hidden = m.official?.rules?.spectators === false;
   $('#pause').hidden = watching || m.kind === 'rumble' || !!m.official;
@@ -269,10 +270,12 @@ function begin(m) {
     $info.textContent = rumbleInfo(m, m.players.length);
     Snd.music('fight');
   }
+  if (Party.enabled) Party.begin(m);
 }
 function end(m) {
   const arena = !!m.ranking;
   const winner = arena ? m.roster[m.ranking[0]] : m.players[m.score[0] > m.score[1] ? 0 : 1];
+  if (Party.enabled) return Party.finished(m, winner);
   const inCostume = m.players.some((p) => p.uid === winner.uid && p.live);
   const unlocked = !watching && m.players.find((p) => p.uid === uid && p.unlocked);
   const place = arena ? m.ranking.indexOf(rissa.self) + 1 : null;
@@ -341,9 +344,10 @@ function end(m) {
 }
 function listen() {
   const source = (connection = new EventSource(
-    (watching ? '/api/watch/' : '/api/live/') + encodeURIComponent(room),
+    (Party.tv ? '/api/tv/live/' : watching ? '/api/watch/' : '/api/live/') + encodeURIComponent(room),
   ));
   source.onmessage = (e) => {
+    if (source !== connection) return;
     const m = JSON.parse(e.data);
     if (Array.isArray(m)) {
       frameInput(...m);
@@ -392,6 +396,7 @@ function listen() {
     }
   };
   source.onerror = () => {
+    if (source !== connection) return;
     if (source.readyState === EventSource.CLOSED) {
       if (screen !== 'finish')
         failed(
@@ -455,15 +460,17 @@ function pause() {
   }
 }
 function draw(now) {
-  if (screen === 'lobby' && !watching) Attesa.render(now);
+  if (screen === 'lobby' && !watching && !Party.enabled) Attesa.render(now);
+  if (screen === 'lobby' && Party.tv) Party.idle(now);
   if (screen === 'board') {
     Input.poll();
     App.time++;
     if (press('mute') && (room || animation + Math.min(90, now - lastTime) >= 1000 / 60))
       $('#mute').click();
     if (room) {
-      if (!watching && press('pause')) pause();
+      if (!watching && press('pause') && !Party.enabled) pause();
       let value = Input.sample();
+      if (Party.enabled && !watching) value |= PartyPad.sample(!!rissa);
       if (rissa) {
         for (const [bit, key] of [
           [1, 'left'],
@@ -475,7 +482,7 @@ function draw(now) {
           [256, 'taunt'],
         ])
           if (Input.held(key)) value |= bit;
-        if (Input.tap(Tasti.code('dash'))) value |= 512;
+        if (Input.tap(Tasti.code('dash')) || Input.pressed('dash')) value |= 512;
       }
       if (
         !watching &&
@@ -545,18 +552,30 @@ function draw(now) {
       }
     }
     const showPad =
-      !watching && touch && !!(rissa || App.scene instanceof FightScene) && localMode !== 'local';
+      !Party.enabled &&
+      !watching &&
+      touch &&
+      !!(rissa || App.scene instanceof FightScene) &&
+      localMode !== 'local';
     if ($pad.hidden === showPad) {
       $pad.hidden = !showPad;
       document.body.classList.toggle('hasPad', showPad);
       fit();
+    }
+    if (Party.enabled && Party.skipFrame(now)) {
+      if (rissa) rissa.effects.length = 0;
+      Input.endFrame();
+      lastTime = now;
+      requestAnimationFrame(draw);
+      return;
     }
     ctx.setTransform(K, 0, 0, K, 0, 0);
     ctx.clearRect(0, 0, W, H);
     if (rissa) rissa.draw(ctx);
     else App.scene.draw(ctx);
     if (room && !watching && duelGame?.phase === 'intro') Attesa.intro(ctx, now);
-    if (watching) {
+    if (Party.enabled) Party.paint(ctx, now);
+    else if (watching) {
       rect(ctx, 0, 665, W, 55, ink);
       disc(ctx, 507, 693, 8, red);
       label(ctx, 'MODALITÀ SPETTATORE', 661, 693, 25, cream);
@@ -610,7 +629,7 @@ new ResizeObserver(() => {
   if (screen === 'board') fit();
 }).observe($board);
 let announced;
-if (!watching)
+if (!watching && !Party.enabled)
   setInterval(async () => {
     if (meta?.official || document.hidden) return;
     try {
@@ -622,18 +641,20 @@ if (!watching)
     } catch {}
   }, 10000);
 view('lobby');
-api('stages')
-  .then(({ stageRules, costumes, keys }) => {
-    Input.configure(keys);
-    if (room) return listen();
-    touchKeys(false);
-    $('#pause').hidden = false;
-    const mode = localMode === 'local' ? 'local' : 'cpu';
-    $info.textContent = mode === 'local' ? 'Due giocatori · stessa tastiera' : 'Partita libera · PC';
-    App.costumes = costumes;
-    App.stageRule = stageRules[mode];
-    pickMode(mode);
-    view('board');
-  })
-  .catch((e) => failed(e.message));
+if (Party.enabled) Party.mount();
+else
+  api('stages')
+    .then(({ stageRules, costumes, keys }) => {
+      Input.configure(keys);
+      if (room) return listen();
+      touchKeys(false);
+      $('#pause').hidden = false;
+      const mode = localMode === 'local' ? 'local' : 'cpu';
+      $info.textContent = mode === 'local' ? 'Due giocatori · stessa tastiera' : 'Partita libera · PC';
+      App.costumes = costumes;
+      App.stageRule = stageRules[mode];
+      pickMode(mode);
+      view('board');
+    })
+    .catch((e) => failed(e.message));
 requestAnimationFrame(draw);

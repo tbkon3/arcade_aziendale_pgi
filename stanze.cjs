@@ -78,9 +78,28 @@ function valid(key, u) {
   check(r, 'Stanza scaduta o inesistente.', 404);
   return r;
 }
+// La sala ha già raccolto le scelte. Riserviamo i posti finché i telefoni aprono il flusso.
+function reserve(cast) {
+  for (const p of cast.players) check(!seats.has(p.uid), p.name + ' è già in partita.');
+  let r;
+  if (cast.match) {
+    check(
+      !rooms.get(cast.match)?.members.length && !rooms.get(cast.match)?.cast,
+      'Il match è già aperto.',
+    );
+    r = valid(cast.match, { id: cast.players[0].uid });
+    check(r.official?.rules.spectators !== false, 'Diretta disabilitata per questo torneo.');
+  } else {
+    r = rooms.get(create({ kind: cast.format ? 'rumble' : 'duel', format: cast.format }).room);
+    if (r.format) r.format.variant = cast.mode;
+    if (cast.cpu) r.stageRule = S.stageRules().cpu;
+  }
+  r.cast = cast;
+  return r;
+}
 function refreshLobbyTimers() {
   for (const r of rooms.values())
-    if (r.kind === 'rumble' && r.status === 'lobby' && !r.startsAt) lobby(r);
+    if (!r.cast && r.kind === 'rumble' && r.status === 'lobby' && !r.startsAt) lobby(r);
 }
 function remaining(r, now) {
   return r.startsAt ? Math.max(0, Math.ceil((r.startsAt - now) / 1000)) : null;
@@ -102,6 +121,7 @@ function countdown(r, now) {
   }
 }
 function lobby(r) {
+  if (r.cast) return;
   if (r.format) {
     const { needed } = plan(r.format, r.members.length);
     if (!r.members.length || needed) r.startsAt = null;
@@ -133,6 +153,7 @@ function lobby(r) {
 }
 function teardown(r, message) {
   rooms.delete(r.id);
+  r.cast?.finish(message);
   Live.closeViewers(r, message || { type: 'notice', text: 'Partita interrotta.' });
   for (const p of r.members) {
     if (seats.get(p.uid) === r.id) seats.delete(p.uid);
@@ -159,12 +180,16 @@ function attach(key, u, res) {
     'Sei già in un altro incontro in rete. Esci prima da quello.',
     409,
   );
+  const reserved = r.cast?.players.find((x) => x.uid === u.id);
+  check(!r.cast || reserved, 'Posto riservato alla sala TV.', 403);
   let p = r.members.find((x) => x.uid === u.id);
   if (!p) {
     check(r.status === 'lobby', 'Partita già in corso.');
     check(r.members.length < (r.format?.lan ?? 2), 'Stanza al completo.');
     p = { uid: u.id, name: u.name, pick: null, mask: 0 };
+    if (reserved) Object.assign(p, reserved);
     r.members.push(p);
+    if (r.cast) r.members.sort((a, b) => a.slot - b.slot);
     if (r.official) r.members.sort((a, b) => (a.uid === r.official.a ? -1 : 1));
   }
   if (p.res) {
@@ -181,7 +206,9 @@ function attach(key, u, res) {
   seats.set(u.id, key);
   Live.open(res);
   send(res, { type: 'hello', uid: u.id, conn: p.conn });
-  if (r.status === 'lobby') lobby(r);
+  if (r.cast && r.status === 'lobby') {
+    if (r.members.length === r.cast.players.length) start(r);
+  } else if (r.status === 'lobby') lobby(r);
   else {
     if (r.format) r.game.online.add(p.uid);
     Live.resume(r, res);
@@ -221,7 +248,7 @@ function start(r) {
   );
   const seed = randomInt(2 ** 32 - 1),
     arena = r.kind === 'rumble';
-  check(arena || r.members.length === 2, 'Attendi l’avversario.');
+  check(arena || r.cast?.cpu || r.members.length === 2, 'Attendi l’avversario.');
   r.start = {
     type: 'begin',
     format: r.format,
@@ -234,10 +261,18 @@ function start(r) {
       name: p.name,
       pick: p.pick,
       ...(S.reward(p.uid, p.pick).live ? { live: true } : {}),
+      ...(r.cast ? { slot: p.slot } : {}),
     })),
     official: r.official,
     waves: r.waves,
   };
+  if (r.cast) {
+    r.start.party = r.cast.mode;
+    if (r.cast.cpu) {
+      r.start.players.push({ uid: 0, name: 'Computer', pick: r.cast.cpu.pick });
+      r.cpuInput = require('./motore.cjs').computer(r.cast.cpu.level);
+    }
+  }
   r.startsAt = null;
   r.status = 'play';
   r.pause = false;
@@ -247,8 +282,16 @@ function start(r) {
   if (arena) {
     r.game = new Rissa(r.members, r.waves, r.format);
     r.start.waves = r.game.waves;
-    r.start.roster = r.game.people.map(({ uid, name, pick, enter }) => ({ uid, name, pick, enter }));
-  } else r.game = duel(r.members[0].pick, r.members[1].pick, seed, r.official?.rules);
+    r.start.roster = r.game.people.map(({ uid, name, pick, enter, team, boss, maxHp }) => ({
+      uid,
+      name,
+      pick,
+      enter,
+      team,
+      boss,
+      maxHp,
+    }));
+  } else r.game = duel(r.start.players[0].pick, r.start.players[1].pick, seed, r.official?.rules);
   r.next = performance.now() + (arena ? 0 : 2250);
   all(r, r.start);
   if (arena) all(r, { type: 'arena', ...r.game.snapshot() });
@@ -274,7 +317,13 @@ function end(r, score, reason = 'played') {
       against: score[1 - i],
     };
   });
-  if (r.official) awards = S.official(r.id, score, reason, 0, r.start.players, stats);
+  if (r.cpuInput) {
+    if (reason === 'played')
+      S.training(
+        { id: r.members[0].uid },
+        { pick: r.members[0].pick, result: { ...stats[0], mode: 'cpu' } },
+      );
+  } else if (r.official) awards = S.official(r.id, score, reason, 0, r.start.players, stats);
   else
     S.transaction(() =>
       r.members.forEach((p, i) => {
@@ -282,16 +331,20 @@ function end(r, score, reason = 'played') {
         S.record(
           r.roundKey,
           p.uid,
-          arena ? 'Rissa in ufficio' : 'Sfida libera',
+          r.cast?.title ?? (arena ? 'Rissa in ufficio' : 'Sfida libera'),
           arena
             ? ranking.indexOf(i) + 1 + '° posto · ' + r.game.people[i].kills + ' KO'
             : other.name + ' · ' + score[i] + '–' + score[1 - i],
-          arena ? ranking[0] === i : score[i] > score[1 - i],
+          arena
+            ? r.game.teamMode
+              ? r.game.people[i].team === r.game.winningTeam
+              : ranking[0] === i
+            : score[i] > score[1 - i],
           stats[i],
         );
       }),
     );
-  if (reason === 'played') {
+  if (!r.cpuInput && reason === 'played') {
     for (const p of r.start.players) {
       if (arena && r.members.some((q) => q.uid === p.uid && q.retired)) continue;
       const before = S.reward(p.uid, p.pick);
@@ -308,8 +361,12 @@ function end(r, score, reason = 'played') {
     tid: r.official?.tid,
     players: r.start.players,
     roster: r.start.roster,
+    winningTeam: arena ? r.game.winningTeam : undefined,
+    ...(r.cast
+      ? { highlights: stats.map(({ ults, blocks, dmg, kills }) => ({ ults, blocks, dmg, kills })) }
+      : {}),
   };
-  if (r.official) {
+  if (r.official || r.cast) {
     teardown(r, result);
     return;
   }
@@ -370,6 +427,7 @@ function command(key, u, b) {
     p.mask = (p.mask & ~(r.kind === 'duel' ? 7 : 271)) | b.mask;
     return;
   }
+  check(!r.cast || ['pause', 'leave'].includes(b.action), 'Scelte già chiuse.');
   if (b.action === 'bots') {
     check(
       r.format && r.status === 'lobby' && r.members[0] === p,
@@ -468,7 +526,7 @@ function tick(r, now) {
     return;
   }
   const a = mask(r.members[0], 7),
-    b = mask(r.members[1], 7);
+    b = r.cpuInput ? r.cpuInput(r.game) : mask(r.members[1], 7);
   const last = r.log.at(-1);
   if (last && last[0] === a && last[1] === b) last[2]++;
   else r.log.push([a, b, 1]);
@@ -502,6 +560,7 @@ function timers() {
   }, 12000).unref();
 }
 module.exports = {
+  reserve,
   openRumbles,
   forfeit,
   refreshLobbyTimers,

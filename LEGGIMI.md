@@ -12,6 +12,34 @@ Il minisito ospita partite e tornei privati su un computer del gruppo. Usa un so
 
 Il PC deve restare acceso e raggiungibile. Chi è connesso alla VPN apre il link nel browser. Su telefoni e tablet è consigliato lo schermo orizzontale. Se la connessione non riesce, verifica con chi gestisce la rete che la VPN consenta il traffico fra dispositivi e l'accesso alla porta TCP 8787 del PC ospitante. Non aprire la porta su Internet.
 
+## Party Mode · TV e telefoni
+
+Per una festa in LAN avvia il server sull’indirizzo della rete aziendale raggiungibile dai telefoni. Usa lo stesso indirizzo anche sullo schermo, altrimenti il QR punterà alla macchina sbagliata. Non scegliere il solo indirizzo locale 127.0.0.1. Il PC della TV può essere diverso dal server.
+
+1. Sul PC collegato alla TV apri **/tv**, per esempio `http://10.10.10.60:8787/tv` se questo è l’indirizzo scelto in avvio. Per la sala usa un browser o un profilo senza account personale aperto.
+2. Un admin scansiona il primo QR dal proprio telefono, accede, assegna un nome alla sala e conferma. In alternativa può inserire le sei cifre nella sezione **Regia · Abbina una TV** di **/party**. Il primo codice dura cinque minuti. L’autorizzazione TV dura dodici ore e si azzera riavviando il server.
+3. Sulla TV premi una volta **Attiva audio** per l’audio e lo schermo intero. I giocatori scansionano il nuovo QR oppure inseriscono il codice giocatori su **/party**. Occorre un account Arcade. Per i nuovi utenti resta necessario l’invito. I codici della sala non sono inviti.
+4. Sul telefono che ha la stella apri **Regia** e scegli la modalità prima della selezione dei lottatori. Cambiare programma azzera le scelte. Puoi trasferire la regia, togliere chi è uscito, mandare in onda un’esibizione o, dopo un match, la classifica e i premi comici della sala.
+5. Ognuno sceglie il personaggio, lo scenario quando consentito e l’eventuale costume sbloccato, poi preme **Pronto**. Nelle modalità libere la regia può avviare il timer o partire subito quando tutti sono pronti. Allo zero gli indecisi ricevono un personaggio libero. Chi arriva a ingressi chiusi entra in curva.
+6. Ruota il telefono. Identificati con il numero, il simbolo e il colore del gamepad. Nella rissa **Dove sono?** accende un faro sul lottatore. **Vedi ring** mostra anche lo scontro. Lascia il browser aperto in primo piano e, in caso di interruzione, riapri la stessa sala dallo stesso account. In rissa dopo 15 secondi di disconnessione si viene eliminati.
+7. Per una seconda TV apri **/tv** sull’altro dispositivo. In fase di abbinamento scegli una sala indipendente o **Duplica**. Per chiudere una sala terminati i match, accedi a **/party** come admin e apri il pannello di abbinamento. La chiusura disassocia tutte le TV della sala.
+
+### Modalità in regia
+
+- **Contro il PC** e **Duello** usano rispettivamente uno e due controller. Nel primo caso scegli avversario e difficoltà. I risultati contro il PC contano come allenamento.
+- **Rissa reale** ammette fino a 14 lottatori complessivi, con bot manuali o casuali e ingresso simultaneo o a ondate. Per 14 persone imposta zero bot.
+- **Guerra tra reparti** richiede almeno quattro lottatori. I giocatori scelgono Arancio o Blu. Il PC bilancia i posti dei bot. Niente fuoco amico e vittoria condivisa fra i membri della squadra.
+- **Boss aziendale** accetta da 1 a 13 giocatori contro un unico bot gigante, con vita proporzionata al gruppo.
+- **Re della collina** tiene in campo il vincitore e rimette lo sconfitto in coda. La schermata mostra la serie di vittorie.
+- **Torneo** usa un torneo già avviato con gli spettatori abilitati. La regia segue un incontro alla volta. Solo gli assegnatari giocano. Il server salva i risultati e aggiorna tabellone e podio. Nel torneo e in Re della collina le due conferme avviano automaticamente un conto alla rovescia di 4 secondi.
+- **Curva** permette a chi aspetta e agli eliminati di inviare reazioni. Nelle risse si vota ogni 16 secondi fra caffè (+40 super), torta (+65 vita) e turbo (6 secondi). Vale l’ultimo voto di ogni account. La regia può disattivare la curva. Nei tornei reazioni e voti sono esclusi.
+
+### Controller e rete
+
+Il menu **Gamepad** salva nel profilo joystick o croce, lato, dimensioni, posizione e vibrazione. Un gamepad fisico può essere collegato al dispositivo del giocatore. Usa il primo gamepad riconosciuto dal browser. La TV resta un display. Alcune funzioni, fra cui il blocco dello spegnimento e il gamepad fisico, dipendono da dispositivo, browser e disponibilità di HTTPS. Il touch funziona anche sulla LAN HTTP. Se il telefono usa una rete ospiti isolata, verifica prima di tutto che possa aprire la home del gioco.
+
+La classifica e i premi di sala durano per la sessione. Il profilo, i tornei e i risultati continuano a usare lo stesso SQLite. I QR vengono generati sul server locale con QRCode di Kazuhiko Arase, incluso in `vendor/QRCode` con licenza MIT. Non servono servizi esterni.
+
 ## Una partita
 
 Dopo la registrazione puoi modificare nome e avatar in **Profilo**. Le ultime 25 partite in rete e i totali sono personali. I nomi, i risultati dei tornei e le dirette sono visibili agli iscritti. Per il gioco sulla stessa tastiera basta il profilo che ospita la sessione.
