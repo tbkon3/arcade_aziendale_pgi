@@ -378,6 +378,141 @@ input::placeholder {
 .intro p {
   margin-top: 9px;
 }
+.party-home {
+  display: grid;
+  grid-template-columns: 0.9fr 1.2fr 1.2fr;
+  align-items: start;
+  gap: clamp(20px, 3vw, 48px);
+  margin-bottom: 26px;
+  padding: 22px 26px;
+  background:
+    linear-gradient(112deg, transparent 9%, #191919 31%, #101010 31%),
+    radial-gradient(#ff883546 1px, transparent 1.4px) 0 0/6px 6px,
+    #1b1b1b;
+  color: white;
+  border: var(--line);
+  border-left: 8px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 4px 5px var(--ink);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.party-intro {
+  align-self: center;
+}
+.party-intro .eyebrow {
+  color: #ff913d;
+}
+.party-intro .eyebrow::before {
+  content: '';
+  width: 26px;
+  height: 12px;
+  transform: skew(-22deg);
+  background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 9px);
+}
+.party-intro h2 {
+  margin: 5px 0 9px;
+  font-size: clamp(31px, 3vw, 44px);
+}
+.party-intro p:last-child {
+  max-width: 28ch;
+}
+.party-step b {
+  display: block;
+  color: #ff994f;
+  margin-bottom: 2px;
+}
+.party-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px;
+  margin-bottom: 14px;
+  font: normal 25px/1 var(--font);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: white;
+  box-shadow: 0 4px #a8a8a8;
+  border-radius: 9px;
+}
+.party-go svg {
+  width: 31px;
+  height: 31px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.party-tv {
+  background: var(--accent);
+  box-shadow: 0 4px #c24a06;
+  font-size: 29px;
+}
+.party-tv span {
+  font:
+    bold 22px/1 'Segoe UI',
+    sans-serif;
+}
+.party-go:focus-visible {
+  outline: 3px dashed white;
+  outline-offset: 5px;
+}
+.party-go:hover {
+  filter: brightness(1.13);
+  transform: translateY(-2px);
+}
+.party-go:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+@media (max-width: 1000px) {
+  .party-home {
+    grid-template-columns: 1fr 1fr;
+    padding: 18px 20px;
+    gap: 18px 24px;
+  }
+  .party-intro {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+  }
+  .party-intro h2 {
+    margin: 0;
+  }
+  .party-intro p:last-child {
+    max-width: none;
+  }
+}
+@media (max-width: 640px) {
+  .party-home {
+    grid-template-columns: 1fr;
+    font-size: 14px;
+    gap: 17px;
+    padding: 15px;
+    border-left-width: 5px;
+    background: #141414;
+  }
+  .party-intro h2 {
+    font-size: 26px;
+  }
+  .party-go {
+    min-height: 48px;
+    margin-bottom: 11px;
+    font-size: 23px;
+  }
+  .party-go svg {
+    width: 26px;
+    height: 26px;
+  }
+  .party-tv {
+    font-size: 26px;
+  }
+}
 .modes {
   display: grid;
   gap: 22px;

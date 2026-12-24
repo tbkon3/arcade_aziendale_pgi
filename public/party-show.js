@@ -231,7 +231,9 @@ const PartyShow = (() => {
             ? 'In attesa · ' +
               others
                 .slice(0, 6)
-                .map((p) => esc(p.name))
+                .map(
+                  (p) => (p.queue ? 'Coda ' + p.queue + ' · ' : p.watch ? 'Curva · ' : '') + esc(p.name),
+                )
                 .join(' / ')
             : s.picks.length
               ? 'PC · ' + s.picks.map((i) => esc(COLLEGHI[i].short)).join(' / ')

@@ -95,7 +95,27 @@ function rumbles() {
 }
 function home() {
   return `${playing()}<section class="between intro"><div><p class="eyebrow">Bentornato nel ring, ${esc(data.me.name)}</p><h1>Partita libera</h1></div><div class="actions"><a class="chip" href="/ufficio/anteprime.html">I ${COLLEGHI.length} lottatori</a><a class="chip" href="/ufficio/mosse.html">Palestra</a>${cmd('Comandi', 'help')}${cmd('Effetti', 'motion')}</div></section>
- <div class="between panel" style="background:#101010;color:white;padding:14px 22px"><div><h3 style="color:#ff8126">Party Mode · TV</h3><p>Il telefono diventa il tuo controller.</p></div><div class="actions"><a class="primary" href="/party">Entra in sala →</a><a href="/tv" target="_blank" rel="noopener">Apri TV ↗</a></div></div>
+ <section class="party-home" aria-labelledby="party-title">
+   <div class="party-intro">
+     <p class="eyebrow">Party Mode</p>
+     <h2 id="party-title">Gioca sulla TV</h2>
+     <p>Stessa rete, un telefono a testa come controller.</p>
+   </div>
+   <div class="party-step">
+     <a class="party-go party-tv" href="/tv" target="_blank" rel="noopener" aria-describedby="tv-guide">
+       <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="4" width="28" height="20" rx="3"/><path d="M10 28h12M16 24v4"/><path d="M13 9v10l8-5z" fill="currentColor" stroke="none"/></svg>
+       Apri TV <span aria-hidden="true">↗</span>
+     </a>
+     <p id="tv-guide"><b>1 · Sul PC collegato alla TV</b>Il gioco si apre in una nuova scheda. Un admin scansiona il primo QR e autorizza la TV.</p>
+   </div>
+   <div class="party-step">
+     <a class="party-go" href="/party" aria-describedby="phone-guide">
+       <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="2" width="18" height="28" rx="4"/><path d="M14 6h4M15 26h2M12 16h8M16 12v8"/></svg>
+       Entra in sala
+     </a>
+     <p id="phone-guide"><b>2 · Dal tuo telefono</b>Accedi e scansiona il QR giocatori o inserisci qui il codice sala. Poi scegli il lottatore.</p>
+   </div>
+ </section>
  <div class="modes">
  <a class="tile" href="/partita.html?mode=cpu" style="--tint:#f97316">${tag('1 giocatore')}<div class="art">${faceTag(0)}</div><div class="cap"><h2>Contro il PC</h2><i class="arrow">→</i><p>Scegli il rivale e uno dei tre livelli di difficoltà.</p></div></a>
  <button class="tile" data-action="vs" style="--tint:#222222">${tag('1 contro 1')}<div class="art pair">${faceTag(4, false, 'attack')}${faceTag(12, true, 'attack')}<strong>VS</strong></div><div class="cap"><h2>Sfida un collega</h2><i class="arrow">→</i><p>Stessa tastiera oppure un link per giocare in rete.</p></div></button>

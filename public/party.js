@@ -34,11 +34,12 @@ const Party = (() => {
     const pin = params.get('pair');
     $('#lobby').innerHTML = `<section class="door stack">${brand}
    <h1>Entra in sala</h1>
-   <p>Ciao ${esc(data.me.name)}! Inserisci le sei cifre che vedi sulla TV.</p>
+   <p>Ciao ${esc(data.me.name)}! Usa le sei cifre sotto il QR giocatori. Il primo QR è riservato all’admin.</p>
    <form id="enterHall"><label>Codice giocatori<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></label><button class="primary">Entra →</button></form>
    ${
      data.me.admin
        ? `<details ${pin ? 'open' : ''}><summary>Regia · Abbina una TV</summary>
+   <p>Usa il primo codice per autorizzare la TV. Poi sullo schermo apparirà il QR per i giocatori.</p>
    <form id="pairTV"><label>Codice admin sulla TV<input name="pin" inputmode="numeric" required pattern="[0-9]{6}" maxlength="6" value="${esc(pin)}"></label>
    <label>Schermo<select name="mirror">${options([['', 'Nuova sala'], ...screens.map((v) => [v.code, 'Duplica ' + v.name + ' · ' + v.code])], '')}</select></label>
    <label>Nome nuova sala<input name="name" maxlength="30" value="Arena PGI"></label>
@@ -222,7 +223,7 @@ const Party = (() => {
     const list = s.people
       .map(
         (p) =>
-          `<span class="chip">${p.slot < 0 ? 'Curva' : 'P' + (p.slot + 1)} · ${esc(p.name)} ${p.ready ? '✓' : ''} ${!p.online ? 'Offline' : ''} ${p.uid === s.host ? '★' : ''}</span>`,
+          `<span class="chip">${p.queue ? 'Coda ' + p.queue : p.slot < 0 ? 'Curva' : 'P' + (p.slot + 1)} · ${esc(p.name)} ${p.ready ? '✓' : ''} ${!p.online ? 'Offline' : ''} ${p.uid === s.host ? '★' : ''}</span>`,
       )
       .join(' ');
     const key = JSON.stringify([
@@ -291,14 +292,17 @@ const Party = (() => {
          : ''
      }
      <button id="goPad" ${picked ? '' : 'disabled'} class="${mine.ready ? 'secondary' : 'primary'}">${mine.ready ? 'Annulla conferma' : 'Pronto ✓'}</button></div></section>`
-          : '<p class="panel">Sei in curva. ' +
-            (s.mode === 'king' && !mine.watch
-              ? 'Aspetta il tuo turno.'
+          : '<p class="panel">' +
+            (mine.queue
+              ? 'Sei in coda · posizione ' +
+                mine.queue +
+                '. ' +
+                (mine.queue === 1 ? 'La prossima sfida è tua!' : 'Guarda il match mentre aspetti.')
               : s.mode === 'cup'
                 ? s.board?.awards
                   ? 'Torneo concluso.'
                   : 'Attendi la chiamata del tuo incontro.'
-                : 'Guarda la partita e fai il tifo!') +
+                : 'Sei in curva. Guarda la partita e fai il tifo!') +
             '</p>'
     }
     ${s.bots && s.admin && !locked && !s.game ? botPicker() : ''}
@@ -399,7 +403,7 @@ const Party = (() => {
             .join('')}</div>`
         : ''
     }`;
-    document.body.append(panel);
+    ($('#audienceTools') || document.body).append(panel);
     panel
       .querySelectorAll('[data-react]')
       .forEach((b) => (b.onclick = () => action('react', { value: +b.dataset.react })));
@@ -413,7 +417,7 @@ const Party = (() => {
     old?.close();
     PartyPad.stop();
     $('#curve')?.remove();
-    $('#audienceExit')?.remove();
+    $('#audienceTools')?.remove();
     document.body.classList.remove('hasPad');
     room = null;
     playing = null;
@@ -464,7 +468,15 @@ const Party = (() => {
       else render();
     }
     if (tv || screen === 'board') PartyShow.signals(s);
-    if (!tv) crowd();
+    if (!tv) {
+      const position = $('#audienceQueue');
+      if (position) {
+        const queue = me()?.queue;
+        const label = queue ? 'In coda · ' + queue + '°' : '';
+        if (position.textContent !== label) position.textContent = label;
+      }
+      crowd();
+    }
   }
   async function action(type, body = {}) {
     if (busy) return false;
@@ -553,18 +565,20 @@ const Party = (() => {
   function begin(m) {
     if (!tv && !watching) PartyPad.start(m, App.slot, prefs, action, leave);
     if (watching && !tv) {
-      const button = document.createElement('button');
-      button.id = 'audienceExit';
-      button.textContent = '← Esci';
-      button.onclick = leave;
-      document.body.append(button);
+      const tools = document.createElement('div');
+      tools.id = 'audienceTools';
+      tools.innerHTML =
+        '<button id="audienceExit">← Esci</button><span id="audienceQueue" role="status"></span>';
+      tools.querySelector('button').onclick = leave;
+      if ($('#curve')) tools.append($('#curve'));
+      document.body.append(tools);
     }
   }
   function finished(m, winner) {
     connection?.close();
     PartyPad.stop();
     $('#curve')?.remove();
-    $('#audienceExit')?.remove();
+    $('#audienceTools')?.remove();
     view('finish');
     playing = null;
     const name =

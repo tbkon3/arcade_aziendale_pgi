@@ -16,11 +16,11 @@ Il PC deve restare acceso e raggiungibile. Chi è connesso alla VPN apre il link
 
 Per una festa in LAN avvia il server sull’indirizzo della rete aziendale raggiungibile dai telefoni. Usa lo stesso indirizzo anche sullo schermo, altrimenti il QR punterà alla macchina sbagliata. Non scegliere il solo indirizzo locale 127.0.0.1. Il PC della TV può essere diverso dal server.
 
-1. Sul PC collegato alla TV apri **/tv**, per esempio `http://10.10.10.60:8787/tv` se questo è l’indirizzo scelto in avvio. Per la sala usa un browser o un profilo senza account personale aperto.
+1. Sul PC collegato alla TV seleziona **Apri TV** nella home. La partita si apre in una nuova scheda sullo stesso PC. Puoi anche aprire direttamente **/tv**, per esempio `http://10.10.10.60:8787/tv` se questo è l’indirizzo scelto in avvio. Per la sala usa un browser o un profilo senza account personale aperto.
 2. Un admin scansiona il primo QR dal proprio telefono, accede, assegna un nome alla sala e conferma. In alternativa può inserire le sei cifre nella sezione **Regia · Abbina una TV** di **/party**. Il primo codice dura cinque minuti. L’autorizzazione TV dura dodici ore e si azzera riavviando il server.
 3. Sulla TV premi una volta **Attiva audio** per l’audio e lo schermo intero. I giocatori scansionano il nuovo QR oppure inseriscono il codice giocatori su **/party**. Occorre un account Arcade. Per i nuovi utenti resta necessario l’invito. I codici della sala non sono inviti.
 4. Sul telefono che ha la stella apri **Regia** e scegli la modalità prima della selezione dei lottatori. Cambiare programma azzera le scelte. Puoi trasferire la regia, togliere chi è uscito, mandare in onda un’esibizione o, dopo un match, la classifica e i premi comici della sala.
-5. Ognuno sceglie il personaggio, lo scenario quando consentito e l’eventuale costume sbloccato, poi preme **Pronto**. Nelle modalità libere la regia può avviare il timer o partire subito quando tutti sono pronti. Allo zero gli indecisi ricevono un personaggio libero. Chi arriva a ingressi chiusi entra in curva.
+5. Ognuno sceglie il personaggio, lo scenario quando consentito e l’eventuale costume sbloccato, poi preme **Pronto**. Nelle modalità libere la regia può avviare il timer o partire subito quando tutti sono pronti. Allo zero gli indecisi ricevono un personaggio libero. Chi arriva a ingressi chiusi entra in curva. In **Re della collina** si accoda automaticamente.
 6. Ruota il telefono. Identificati con il numero, il simbolo e il colore del gamepad. Nella rissa **Dove sono?** accende un faro sul lottatore. **Vedi ring** mostra anche lo scontro. Lascia il browser aperto in primo piano e, in caso di interruzione, riapri la stessa sala dallo stesso account. In rissa dopo 15 secondi di disconnessione si viene eliminati.
 7. Per una seconda TV apri **/tv** sull’altro dispositivo. In fase di abbinamento scegli una sala indipendente o **Duplica**. Per chiudere una sala terminati i match, accedi a **/party** come admin e apri il pannello di abbinamento. La chiusura disassocia tutte le TV della sala.
 
@@ -28,9 +28,9 @@ Per una festa in LAN avvia il server sull’indirizzo della rete aziendale raggi
 
 - **Contro il PC** e **Duello** usano rispettivamente uno e due controller. Nel primo caso scegli avversario e difficoltà. I risultati contro il PC contano come allenamento.
 - **Rissa reale** ammette fino a 14 lottatori complessivi, con bot manuali o casuali e ingresso simultaneo o a ondate. Per 14 persone imposta zero bot.
-- **Guerra tra reparti** richiede almeno quattro lottatori. I giocatori scelgono Arancio o Blu. Il PC bilancia i posti dei bot. Niente fuoco amico e vittoria condivisa fra i membri della squadra.
+- **Guerra tra reparti** richiede almeno quattro lottatori. I giocatori scelgono Arancio o Blu. Il PC bilancia i posti dei bot. Il fuoco amico è disattivato. La vittoria conta anche per chi ha subito un KO. Chi si ritira o supera i 15 secondi di disconnessione mentre è ancora in gioco perde il credito per la vittoria.
 - **Boss aziendale** accetta da 1 a 13 giocatori contro un unico bot gigante, con vita proporzionata al gruppo.
-- **Re della collina** tiene in campo il vincitore e rimette lo sconfitto in coda. La schermata mostra la serie di vittorie.
+- **Re della collina** tiene in campo il vincitore e rimette lo sconfitto in coda. Il telefono mostra la posizione in coda anche durante il match. Chi passa in curva e poi rientra si mette in fondo.
 - **Torneo** usa un torneo già avviato con gli spettatori abilitati. La regia segue un incontro alla volta. Solo gli assegnatari giocano. Il server salva i risultati e aggiorna tabellone e podio. Nel torneo e in Re della collina le due conferme avviano automaticamente un conto alla rovescia di 4 secondi.
 - **Curva** permette a chi aspetta e agli eliminati di inviare reazioni. Nelle risse si vota ogni 16 secondi fra caffè (+40 super), torta (+65 vita) e turbo (6 secondi). Vale l’ultimo voto di ogni account. La regia può disattivare la curva. Nei tornei reazioni e voti sono esclusi.
 

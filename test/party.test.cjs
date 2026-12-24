@@ -162,6 +162,98 @@ test('Party · accesso con invito e 14 telefoni, secondo schermo e gestione dell
     assert.equal(new Set(r.start.roster.map((p) => p.pick)).size, 4);
     R.teardown(r);
   });
+  function room(mode, size) {
+    const screen = display();
+    const { code } = P.command(a, { action: 'pair', pin: screen.pin });
+    const act = (i, action, rest) => P.command(users[i], { code, action, ...rest });
+    act(0, 'join');
+    act(0, 'program', { mode, level: 1, batch: 0, wait: 30, bots: 0, fun: true });
+    for (let i = 1; i < size; i++) act(i, 'join');
+    const ready = (i) => act(i, 'pick', { pick: i, stage: -1, ready: true });
+    return { screen, act, ready };
+  }
+  await t.test(
+    'La scadenza di uno spettatore conserva timer e conferme, quella di un titolare li annulla',
+    () => {
+      const { screen, act, ready } = room('duel', 2);
+      ready(0);
+      ready(1);
+      act(0, 'start');
+      const deadline = screen.hall.clock;
+      act(2, 'join');
+      screen.hall.people[2].at -= 46000;
+      P.sweep();
+      assert.equal(screen.hall.people.length, 2);
+      assert.equal(screen.hall.clock, deadline);
+      assert.ok(screen.hall.people.every((p) => p.ready));
+      screen.hall.people[1].at -= 46000;
+      P.sweep();
+      assert.equal(screen.hall.clock, 0);
+      assert.equal(screen.hall.people[0].ready, false);
+    },
+  );
+  await t.test(
+    'Re della collina · chi arriva durante timer e incontro entra in coda, chi sceglie la curva resta fuori',
+    () => {
+      const { screen, act, ready } = room('king', 3);
+      act(2, 'watch');
+      ready(0);
+      ready(1);
+      P.sweep();
+      assert.ok(screen.hall.clock);
+      act(3, 'join');
+      const id = act(0, 'now').game;
+      connect(id, a);
+      connect(id, b);
+      const late = act(4, 'join');
+      assert.equal(late.play, false);
+      assert.equal(late.people.find((p) => p.uid === users[4].id).queue, 2);
+      assert.throws(() => ready(4), /turno|avviato/);
+      const r = R.rooms.get(id);
+      R.command(id, b, { action: 'leave', conn: r.members[1].conn });
+      const lineup = P.tvState(screen).people;
+      assert.deepEqual(
+        lineup.filter((q) => !q.watch).map((q) => q.uid),
+        [a.id, users[3].id, users[4].id, b.id],
+      );
+      assert.equal(lineup.find((q) => q.uid === users[3].id).slot, 1);
+      assert.equal(lineup.find((q) => q.uid === c.id).watch, true);
+      assert.throws(() => ready(4), /turno/);
+      ready(3);
+      const back = act(2, 'watch');
+      assert.equal(back.people.find((p) => p.uid === c.id).queue, 3);
+      assert.equal(back.people.find((p) => p.uid === users[3].id).slot, 1);
+    },
+  );
+  for (const reason of ['ritiro', 'timeout', 'KO']) {
+    await t.test('Guerra tra reparti · vittoria nel profilo e sulla TV dopo ' + reason, () => {
+      const { screen, act, ready } = room('teams', 4);
+      const old = S.profile(a.id).online;
+      const progress = S.reward(a.id, 0).count;
+      for (let i = 0; i < 4; i++) ready(i);
+      const id = act(0, 'now').game;
+      const feeds = users.slice(0, 4).map((u) => connect(id, u));
+      const r = R.rooms.get(id);
+      if (reason === 'ritiro') {
+        R.command(id, a, { action: 'leave', conn: r.members[0].conn });
+        act(0, 'leave');
+      } else if (reason === 'timeout') {
+        feeds[0].emit('close');
+        r.members[0].lost -= 16000;
+        simulate(r, 1);
+      } else r.game.out(r.game.people[0]);
+      for (const i of [1, 3]) r.game.out(r.game.people[i]);
+      simulate(r, 10);
+      assert.equal(feeds[2].endMsg.winningTeam, 0);
+      const credit = Number(reason === 'KO');
+      const now = S.profile(a.id).online;
+      assert.equal(now.played, old.played + 1);
+      assert.equal(now.wins, old.wins + credit);
+      assert.equal(screen.hall.table.get(a.id).wins, credit);
+      assert.equal(screen.hall.table.get(c.id).wins, 1);
+      assert.equal(S.reward(a.id, 0).count, Math.min(3, progress + credit));
+    });
+  }
   await t.test('Una TV non può mostrare un torneo privato', () => {
     const tid = S.action(a, {
       action: 'create',

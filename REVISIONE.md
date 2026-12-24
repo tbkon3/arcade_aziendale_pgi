@@ -1,5 +1,12 @@
 # Revisione del minisito
 
+## Party Mode su rete locale
+
+- La home distingue lo schermo di gioco dal controller. Il primo QR abbina la TV tramite un admin. Il secondo permette ai giocatori di entrare in sala. In Chrome sono stati provati anche i codici manuali e cinque larghezze della home da 320 a 1366 pixel.
+- La scadenza della sessione di uno spettatore conserva il conto alla rovescia e le conferme. Se manca un titolare il server annulla la partenza. In Re della collina gli ingressi tardivi e i rientri dalla curva rispettano la coda. La prova in browser ha seguito il terzo account fino all’avvio del secondo duello.
+- In squadra il server calcola una volta sola la vittoria per lo storico e la classifica di sala. I test distinguono KO, ritiro e disconnessione oltre il tempo consentito.
+- La suite Node è passata con 76 test. Le prove su server isolato hanno coperto le sette modalità TV. La rissa ha usato due controller in Chrome e dodici client simulati, con uno spettatore aggiuntivo per reazioni e voti. Sono stati verificati il rientro di un controller e la riapertura dello schermo durante il combattimento.
+
 ## Regia, scenari e costumi
 
 - I duelli condividono la simulazione tra browser e server. I test confrontano i danni delle 15 super invertendo i lati. Il riquadro di MY8 rilegge soltanto fotogrammi del gioco. Non usa fotocamere o registrazioni esterne.

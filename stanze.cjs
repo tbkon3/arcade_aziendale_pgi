@@ -303,6 +303,12 @@ function end(r, score, reason = 'played') {
   if (r.status !== 'play') return;
   const arena = r.kind === 'rumble',
     ranking = arena ? r.game.ranking : null;
+  // Un KO conta per la squadra. Un ritiro o una disconnessione scaduta no.
+  const victories = r.members.map((p, i) => {
+    if (!arena) return score[i] > score[1 - i];
+    if (p.retired) return false;
+    return r.game.teamMode ? r.game.people[i].team === r.game.winningTeam : ranking[0] === i;
+  });
   let awards;
   const stats = r.start.players.map(({ pick }, i) => {
     if (arena) {
@@ -333,13 +339,12 @@ function end(r, score, reason = 'played') {
           p.uid,
           r.cast?.title ?? (arena ? 'Rissa in ufficio' : 'Sfida libera'),
           arena
-            ? ranking.indexOf(i) + 1 + '° posto · ' + r.game.people[i].kills + ' KO'
+            ? (p.retired ? 'Ritiro' : ranking.indexOf(i) + 1 + '° posto') +
+                ' · ' +
+                r.game.people[i].kills +
+                ' KO'
             : other.name + ' · ' + score[i] + '–' + score[1 - i],
-          arena
-            ? r.game.teamMode
-              ? r.game.people[i].team === r.game.winningTeam
-              : ranking[0] === i
-            : score[i] > score[1 - i],
+          victories[i],
           stats[i],
         );
       }),
@@ -363,7 +368,15 @@ function end(r, score, reason = 'played') {
     roster: r.start.roster,
     winningTeam: arena ? r.game.winningTeam : undefined,
     ...(r.cast
-      ? { highlights: stats.map(({ ults, blocks, dmg, kills }) => ({ ults, blocks, dmg, kills })) }
+      ? {
+          highlights: stats.map(({ ults, blocks, dmg, kills }, i) => ({
+            ults,
+            blocks,
+            dmg,
+            kills,
+            won: victories[i],
+          })),
+        }
       : {}),
   };
   if (r.official || r.cast) {

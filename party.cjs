@@ -137,7 +137,7 @@ function complete(h, m) {
     line.name = p.name;
     line.pick = p.pick;
     line.played++;
-    const won = m.winningTeam == null ? a.uid === p.uid : m.roster[i].team === m.winningTeam;
+    const won = m.highlights?.[i]?.won ?? a.uid === p.uid;
     if (won) line.wins++;
     for (const k of ['ults', 'blocks', 'dmg', 'kills']) line[k] += m.highlights?.[i]?.[k] || 0;
     h.table.set(p.uid, line);
@@ -259,8 +259,9 @@ function tick(h, now = Date.now()) {
   }
   const gone = h.people.filter((p) => now - p.at > 45000);
   if (gone.length) {
+    const lostPlayer = lineup(h).some((p) => gone.includes(p));
     h.people = h.people.filter((p) => !gone.includes(p));
-    release(h);
+    if (lostPlayer) release(h);
   }
   if (h.people.length && !h.people.some((p) => p.uid === h.host)) h.host = h.people[0].uid;
   chooseMatch(h);
@@ -373,6 +374,8 @@ function control(h, p, b) {
   if (b.action === 'watch') {
     check(!h.clock && h.mode !== 'cup', 'Posti bloccati.');
     if (p.watch && isArena(h)) check(players.length + h.bots < 14, 'Posti esauriti.');
+    // Rientrando dalla curva ci si rimette in fondo, anche se si era entrati in sala per primi.
+    if (p.watch && h.mode === 'king') h.people.push(...h.people.splice(h.people.indexOf(p), 1));
     p.watch = !p.watch;
     p.pick = null;
     p.ready = false;
@@ -436,7 +439,7 @@ function control(h, p, b) {
   if (b.action === 'remove') {
     check(b.to !== p.uid, 'Trasferisci prima la regia.');
     h.people = h.people.filter((q) => q.uid !== b.to);
-    release(h);
+    if (players.some((q) => q.uid === b.to)) release(h);
     return;
   }
   check(false, 'Azione non disponibile.');
@@ -473,6 +476,7 @@ function liveId(h) {
 function state(h, p) {
   const { code, name, mode, bots, batch, picks, fun, wait, host, level, tid, message, last, streak } = h;
   const players = lineup(h);
+  const queue = mode === 'king' ? h.people.filter((q) => !q.watch && !players.includes(q)) : [];
   const live = liveId(h),
     r = R.rooms.get(h.game);
   const tv = !p;
@@ -539,6 +543,7 @@ function state(h, p) {
       team: q.team,
       watch: q.watch,
       slot: players.indexOf(q),
+      ...(mode === 'king' && { queue: queue.indexOf(q) + 1 }),
       online: Date.now() - q.at < 12000,
       wins: h.table.get(q.uid)?.wins || 0,
     })),
@@ -583,7 +588,8 @@ function command(u, b) {
       stage: -1,
       ready: false,
       team: n % 2,
-      watch: !!(h.clock || h.game || (isArena(h) && n + h.bots >= 14)),
+      // In modalità Re i primi due posti sono già occupati. I nuovi arrivati si accodano.
+      watch: h.mode !== 'king' && !!(h.clock || h.game || (isArena(h) && n + h.bots >= 14)),
     };
     h.people.push(p);
     if (!h.host || !h.people.some((q) => q.uid === h.host)) h.host = u.id;

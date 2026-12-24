@@ -700,16 +700,44 @@ dialog:has(#formatTip) summary {
 .rotateHint {
   display: none;
 }
-#audienceExit,
+/* Sul telefono di chi guarda i comandi occupano una riga fuori dal ring. */
+.pgiPhone.running:has(#audienceTools) {
+  display: flex;
+  flex-direction: column;
+}
+.pgiPhone.running:has(#audienceTools) #board {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+#audienceTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 4px max(3px, env(safe-area-inset-bottom));
+  background: #181818;
+}
+#audienceTools #curve {
+  position: static;
+  transform: none;
+  padding: 0;
+  max-width: 100%;
+}
+#audienceQueue:empty {
+  display: none;
+}
+#audienceQueue:not(:empty) {
+  background: #101010;
+  color: #ff994f;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-weight: bold;
+}
 #curve {
   position: fixed;
   z-index: 8;
-}
-#audienceExit {
-  top: 5px;
-  left: 5px;
-}
-#curve {
   bottom: 4px;
   left: 50%;
   transform: translateX(-50%);
