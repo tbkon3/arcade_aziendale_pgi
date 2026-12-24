@@ -64,23 +64,35 @@ function rosterGrid(current, disabled = []) {
 }
 function botPicker() {
   return `<details class="botPicker">
-    <summary>Scegli i bot <span></span></summary>
-    <p class="fine">Tocca un ritratto per riservarlo a un bot. Toccalo di nuovo per liberarlo. Gli altri bot vengono estratti tra i personaggi rimasti.</p>
+    <summary class="pickTitle">
+      <b class="pickStep" aria-hidden="true">02</b>
+      <div><strong>Avversari bot</strong>
+      <p>Li guida il PC · <span></span></p></div>
+      <b class="botAction">Scegli i bot</b>
+    </summary>
+    <p class="fine">Scelta facoltativa. Tocca un ritratto per aggiungere o togliere un bot. Gli altri vengono sorteggiati tra i personaggi liberi. Puoi farlo anche prima di scegliere il tuo.</p>
     <div class="botGrid">${ordineLottatori.map((i) => `<button type="button" class="portrait" data-bot="${i}" title="${esc(COLLEGHI[i].name)}">${faceTag(i)}<span>${esc(COLLEGHI[i].short)}</span></button>`).join('')}</div>
-    <button class="chip" type="button" data-shuffle>Tutti casuali ↻</button>
+    <div class="row botButtons"><button class="chip" type="button" data-shuffle>Tutti casuali ↻</button>
+    <button class="chip" type="button" data-back-player>↑ Il tuo personaggio</button></div>
   </details>`;
 }
 function setBots(root, max, picks, taken, change) {
   const box = root.querySelector('.botPicker');
   if (!box) return;
-  box.hidden = !max;
+  box.querySelector('[data-back-player]').onclick = () => {
+    box.open = false;
+    const picker = root.querySelector('.playerPicker');
+    picker.scrollIntoView({ block: 'center' });
+    const card = picker.querySelector('.selected') ?? picker.querySelector('[data-pick]:enabled');
+    card?.focus({ preventScroll: true });
+  };
   const random = max - picks.length;
-  box.querySelector('summary span').textContent =
-    picks.length +
-    (picks.length === 1 ? ' scelto' : ' scelti') +
-    ' · ' +
-    random +
-    (random === 1 ? ' casuale' : ' casuali');
+  box.querySelector('summary span').textContent = [
+    picks.length && picks.length + (picks.length === 1 ? ' scelto' : ' scelti'),
+    random && random + (random === 1 ? ' casuale' : ' casuali'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const clear = box.querySelector('[data-shuffle]');
   clear.disabled = !picks.length;
   clear.onclick = () => change([]);

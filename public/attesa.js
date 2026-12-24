@@ -46,7 +46,7 @@ const Attesa = (() => {
       })
       .join('');
     const note =
-      allowed && me.pick === null
+      allowed && me.pick === null && m.kind !== 'rumble'
         ? 'Scegli lo scenario prima di toccare un ritratto.'
         : allowed && me.ready
           ? 'Annulla la conferma per cambiarlo.'

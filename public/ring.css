@@ -342,8 +342,7 @@ body.running {
 }
 #countdown {
   position: relative;
-  padding: 14px 18px 22px;
-  border-radius: 12px;
+  padding: 10px 16px 16px;
   overflow: hidden;
   color: #ffffff;
   background: #101010;
@@ -351,12 +350,12 @@ body.running {
 }
 #clockText {
   color: white;
-  font-size: 23px;
+  font-size: 21px;
 }
 #seconds {
   color: var(--accent);
   font-size: 42px;
-  min-width: 76px;
+  min-width: 0;
 }
 #countdown span {
   font-size: 15px;
@@ -383,17 +382,225 @@ body.running {
   color: #101010;
 }
 @media (max-width: 600px) {
-  #countdown {
-    padding: 8px 12px 16px;
-  }
   #seconds {
     font-size: 32px;
   }
+}
+.playerPicker,
+.botPicker {
+  border: var(--line);
+  border-radius: 14px;
+  background: white;
+  box-shadow: 4px 4px 0 var(--ink);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.pickTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--accent);
+}
+.pickTitle h2,
+.pickTitle strong {
+  font: normal clamp(23px, 2.1vw, 30px) / 1.1 var(--font);
+  text-transform: uppercase;
+}
+.pickTitle p {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pickStep {
+  font: 30px/1 var(--font);
+  background: var(--ink);
+  color: white;
+  transform: rotate(-5deg);
+  padding: 7px 10px;
+  border-radius: 6px;
+}
+#lobby .playerPicker .portraits {
+  padding: 14px;
+  background: radial-gradient(#10101019 1px, transparent 1.1px) 0 0/6px 6px;
+}
+#lobby .playerPicker canvas {
+  max-height: clamp(70px, 11vh, 106px);
+}
+#lobby .portrait[data-role] {
+  opacity: 1;
+}
+#lobby .portrait[data-role]:disabled canvas {
+  opacity: 0.33;
+  filter: grayscale(1);
+}
+#lobby .portrait[data-role]::after {
+  content: attr(data-role);
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--ink);
+  color: white;
+  padding: 2px 6px;
+  border-radius: 0 0 6px;
+  font: 15px/1.1 var(--font);
+}
+#lobby .portrait[data-role='TU']::after {
+  background: var(--accent);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-width: 0 2px 2px 0;
+}
+
+#countdown {
+  flex-wrap: nowrap;
+}
+#countdown > div:not(.track) {
+  flex: 1;
+}
+
+.botPicker summary {
+  background: var(--ink);
+  color: white;
+  cursor: pointer;
+  list-style: none;
+}
+.botPicker summary::-webkit-details-marker {
+  display: none;
+}
+.botPicker summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -4px;
+}
+.botPicker .pickStep,
+.botAction {
+  color: var(--ink);
+  background: white;
+}
+.botAction {
+  margin-left: auto;
+  padding: 7px 12px;
+  border-radius: 7px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.botAction::after {
+  content: ' +';
+}
+.botPicker[open] .botAction::after {
+  content: ' −';
+}
+.botPicker summary:hover .botAction {
+  background: var(--accent);
+}
+.botPicker .fine,
+.botList {
+  margin: 10px 14px;
+}
+.botButtons {
+  margin: 0 14px 12px;
+}
+.botGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 9px;
+  margin: 12px 14px;
+}
+.botGrid .portrait {
+  border-width: 2px;
+  background: #eee;
+}
+.botGrid .portrait.selected {
+  background: #ffb36b;
+}
+#lobby .botGrid canvas {
+  max-height: 68px;
+  object-fit: contain;
+}
+#lobby .playerPicker .portrait,
+.botGrid .portrait {
+  min-width: 0;
+}
+@media (max-width: 950px) {
+  #lobby .playerPicker .portraits,
+  .botGrid {
+    gap: 7px;
+  }
+  #lobby .playerPicker .portrait span,
+  .botGrid span {
+    font-size: clamp(10px, 1.4vw, 13px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 700px) {
+  .pickTitle {
+    padding: 9px;
+    gap: 8px;
+  }
+  .pickTitle p {
+    font-size: 13px;
+  }
+  .pickTitle h2,
+  .pickTitle strong {
+    font-size: 21px;
+  }
+  .pickStep {
+    font-size: 22px;
+    padding: 6px;
+  }
+  #lobby .playerPicker .portraits,
+  .botGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #lobby .playerPicker .portraits {
+    padding: 10px;
+  }
+  .botGrid {
+    margin: 10px;
+  }
+  #lobby .playerPicker canvas {
+    max-height: 65px;
+  }
+  .botAction {
+    padding: 6px;
+    font-size: 13px;
+  }
+  #countdown {
+    padding: 8px 10px 15px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #countdown span {
+    font-size: 13px;
+  }
   #clockText {
-    font-size: 20px;
+    font-size: 17px;
   }
   #ready {
     width: 100%;
+    padding: 7px;
+  }
+}
+@media (max-width: 380px) {
+  #lobby:has(.playerPicker) .head h1 {
+    font-size: clamp(25px, 8.3vw, 31px);
+  }
+  .pickTitle h2,
+  .pickTitle strong {
+    font-size: 18px;
+  }
+  #lobby .playerPicker .portrait span,
+  .botGrid span {
+    font-size: 2.75vw;
+  }
+  #lobby .playerPicker .portrait {
+    border-width: 2px;
+  }
+  .pickTitle p {
+    font-size: 12px;
+  }
+  #lobby .playerPicker canvas {
+    max-height: 47px;
   }
 }
 .lobbyRow .person {

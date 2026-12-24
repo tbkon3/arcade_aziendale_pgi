@@ -59,9 +59,13 @@ function showClock(seconds) {
     ? 'Partenza automatica'
     : needed
       ? 'In attesa di ' + needed + (needed === 1 ? ' collega' : ' colleghi')
-      : 'Il timer parte alla prima scelta';
+      : 'In attesa della scelta';
   $('#track').style.width = ((seconds ?? duration) / duration) * 100 + '%';
-  $info.textContent = ticking ? 'Rissa · Via tra ' + seconds + ' s' : 'Rissa · Scegli il personaggio';
+  $info.textContent = ticking
+    ? 'Rissa · Via tra ' + seconds + ' s'
+    : needed
+      ? 'Rissa · Attesa colleghi'
+      : 'Rissa · Scegli il personaggio';
 }
 function rumbleSummary(m, confirmed) {
   const f = m.format,
@@ -86,6 +90,51 @@ function rumbleSummary(m, confirmed) {
     <div><b>${confirmed}/${lan}</b><span>Pronti in LAN</span></div>
     </div><p class="roomRule"><strong>${intro} · ${target} lottatori.</strong> ${wave} ${free ? rule : ''}</p>`;
 }
+function rumblePicks(m, me, taken, host) {
+  const { bots, picks } = m.format;
+  const { needed } = FormatoRissa.plan(m.format, m.people.length);
+  const chosen = me.pick !== null;
+  const hint = chosen
+    ? 'Segui la freccia arancione sul ring.'
+    : m.seconds !== null
+      ? 'Tocca un ritratto prima dello zero o il gioco sceglierà per te.'
+      : needed
+        ? 'Tocca il ritratto di chi vuoi comandare. Aspettiamo gli altri colleghi.'
+        : 'Tocca un ritratto per avviare il conto alla rovescia.';
+  return `<section class="playerPicker" aria-labelledby="playerTitle">
+    <div class="pickTitle">
+      <b class="pickStep" aria-hidden="true">${bots && host ? '01' : 'TU'}</b>
+      <div><h2 id="playerTitle">${chosen ? 'Giochi con ' + esc(COLLEGHI[me.pick].short) : 'Scegli il tuo personaggio'}</h2>
+      <p>${hint}</p></div>
+    </div>
+    ${rosterGrid(me.pick, taken)}
+    <div class="between" id="countdown">
+      <h2 id="seconds"></h2>
+      <div><h3 id="clockText"></h3><span>Si parte allo zero anche senza conferma.</span></div>
+      <button class="${me.ready ? 'secondary' : 'primary'}" id="ready" ${chosen ? '' : 'disabled'}>${me.ready ? 'Annulla conferma' : 'Pronto ✓'}</button>
+      <div class="track"><div id="track"></div></div>
+    </div>
+  </section>
+  ${bots && host ? botPicker() : ''}
+  ${picks.length ? `<p class="botList"><b>Bot scelti</b> · ${picks.map((i) => esc(COLLEGHI[i].short)).join(' · ')}</p>` : ''}`;
+}
+
+function markPicks(m, me) {
+  const labels = { TU: 'Il tuo personaggio', LAN: 'Scelto da un collega', BOT: 'Riservato a un bot' };
+  const roles = new Map(m.format.picks.map((id) => [id, 'BOT']));
+  for (const p of m.people) if (p.pick !== null) roles.set(p.pick, p === me ? 'TU' : 'LAN');
+  for (const card of $('#lobby').querySelectorAll('[data-pick], [data-bot]')) {
+    const bot = card.hasAttribute('data-bot');
+    const id = Number(bot ? card.dataset.bot : card.dataset.pick);
+    const role = roles.get(id);
+    if (role) card.dataset.role = role;
+    const label = labels[role] ?? (bot ? 'Scegli come bot' : 'Gioca con');
+    card.title = label + ' · ' + COLLEGHI[id].name;
+    card.setAttribute('aria-label', card.title);
+    if (!bot) card.setAttribute('aria-pressed', String(id === me.pick));
+  }
+}
+
 function drawLobby(m) {
   const arena = m.kind === 'rumble',
     me = m.people.find((p) => p.uid === uid);
@@ -106,31 +155,20 @@ function drawLobby(m) {
     : 'Duello in rete';
   const confirmed = m.people.filter((p) => p.ready).length;
   $('#lobby').innerHTML =
-    `<div class="between head"><div><p class="eyebrow">${m.official ? 'Torneo · ' + esc(m.official.title) : arena ? 'Tutti contro tutti · ' + (m.format.listed ? 'Visibile in LAN' : 'Solo link') : 'Partita libera'}</p><h1>${label}</h1></div><button class="secondary" id="invite" ${arena && m.format.lan === 1 ? 'hidden' : ''}>Copia link →</button></div>
+    `<div class="between head"><div><p class="eyebrow">${m.official ? 'Torneo · ' + esc(m.official.title) : arena ? (m.format.lan === 1 ? 'In solitaria · Tu contro ' + m.format.bots + ' bot' : 'Tutti contro tutti · ' + (m.format.listed ? 'Visibile in LAN' : 'Solo link')) : 'Partita libera'}</p><h1>${label}</h1></div><button class="secondary" id="invite" ${arena && m.format.lan === 1 ? 'hidden' : ''}>Copia link →</button></div>
+ ${arena ? rumblePicks(m, me, taken, host) : ''}
  <div class="panel stack">
  ${m.official?.rules ? `<p>Vince chi conquista ${m.official.rules.wins} round · ${m.official.rules.seconds} s · ${m.official.rules.hp} PV · Super iniziale ${m.official.rules.startMeter}% · ${m.official.rules.mirror ? 'Doppioni ammessi' : 'Personaggi diversi'}</p>` : ''}
  ${arena ? rumbleSummary(m, confirmed) : `<div class="between"><h3>${m.people.length}/2 giocatori</h3>${m.people.length < 2 ? 'Aspetto il collega…' : 'Il duello parte appena siete pronti.'}</div>`}
  <div class="row">${m.people.map((p) => `<span class="person ${(arena ? p.ready : p.pick !== null) ? 'ok' : ''}">${p.pick !== null ? faceTag(p.pick) : '○'} ${esc(p.name)} ${p.uid === uid ? '(tu)' : ''} ${arena ? (p.ready ? '✓ Pronto' : p.pick === null ? '· In scelta' : '· Scelto') : p.pick !== null ? '✓' : ''}</span>`).join('')}</div>
- ${
-   arena
-     ? `<div class="between" id="countdown"><div class="row"><h2 id="seconds"></h2><div><h3 id="clockText"></h3><span>Allo zero si parte anche senza conferma. Chi è indeciso riceve un personaggio libero.</span></div></div>
- <button class="${me.ready ? 'secondary' : 'primary'}" id="ready" ${selected === null ? 'disabled' : ''}>${me.ready ? 'Annulla conferma' : 'Pronto ✓'}</button>
- <div class="track"><div id="track"></div></div></div>`
-     : ''
- }</div>
- ${arena && m.format.bots && host ? botPicker() : ''}
- ${arena && m.format.picks.length ? `<p class="botList"><b>Bot scelti</b> · ${m.format.picks.map((i) => esc(COLLEGHI[i].short)).join(' · ')}</p>` : ''}
+ </div>
  ${Attesa.html()}
  ${Attesa.stageHtml(m, me)}
- ${rosterGrid(selected, taken)}
+ ${arena ? '' : rosterGrid(selected, taken)}
  <p class="fine lobbyRow">${arena ? 'Segui la freccia arancione. Nei primi 4 secondi puoi muoverti al sicuro. ' : ''}${Tasti.guide(arena)} Su telefono usa la modalità orizzontale.</p>`;
   portraits($('#lobby'));
   if (arena) {
-    for (const i of m.format.picks) {
-      const card = $('#lobby [data-pick="' + i + '"]');
-      card.classList.add('botReserved');
-      card.title = 'Riservato a un bot';
-    }
+    markPicks(m, me);
     if (host && m.format.bots) {
       $('#lobby .botPicker').open = !!editingBots;
       setBots(

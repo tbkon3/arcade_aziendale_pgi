@@ -633,12 +633,11 @@ function configureRumble() {
     ).join('');
   const d = modal(`<form id="rumbleForm">
     <div><p class="eyebrow">Tutti contro tutti</p><h2>Rissa in ufficio</h2>
-    <p class="fine">Ogni collega entra dal proprio dispositivo. Vince l’ultimo in piedi.</p></div>
+    <p class="fine">Imposta i posti. Nella stanza sceglierai prima il tuo personaggio e poi, se vuoi, i bot.</p></div>
     <div class="rumbleFields">
     <label>Posti LAN, te incluso<select name="lan">${options(1, max, 6)}</select></label>
     <label>Bot fissi<select name="bots">${options(0, max - 1, 2)}</select></label>
     </div>
-    ${botPicker()}
     <label>Se mancano colleghi<select name="empty">
       <option value="skip">Gioca con chi c’è</option>
       <option value="wait">Aspetta tutti i posti LAN</option>
@@ -648,14 +647,9 @@ function configureRumble() {
     <div class="formatPreview" aria-live="polite"></div>
     <label class="showRoom"><input type="checkbox" name="listed" checked> Mostra la stanza agli iscritti nella home LAN</label>
     <div><p class="fine" id="inviteMode"></p><p class="formError" role="alert"></p></div>
-    <button class="primary" type="submit">Crea la stanza →</button></form>`);
+    <button class="primary" type="submit">Crea e scegli il personaggio →</button></form>`);
   const form = d.querySelector('form');
   const { lan, bots, empty, groupSize, listed } = form.elements;
-  let picks = [];
-  function chooseBots(list) {
-    picks = list;
-    setBots(form, +bots.value, picks, [], chooseBots);
-  }
   function refreshPlan(event) {
     if (+lan.value + +bots.value > max) {
       if (event?.target === bots) lan.value = max - Number(bots.value);
@@ -664,7 +658,6 @@ function configureRumble() {
     const seats = +lan.value,
       cpu = +bots.value,
       total = seats + cpu;
-    chooseBots(picks.slice(0, cpu));
     const batch = +groupSize.value;
     groupSize.innerHTML =
       '<option value="0">Tutti insieme</option>' +
@@ -712,7 +705,6 @@ function configureRumble() {
       empty: empty.value,
       groupSize: +groupSize.value,
       listed: listed.checked && +lan.value > 1,
-      picks,
     };
     try {
       const result = await api('new', { kind: 'rumble', format });
