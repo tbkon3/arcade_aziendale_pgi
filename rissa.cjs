@@ -1,7 +1,7 @@
 'use strict';
 const { roster } = require('./motore.cjs');
 const { shuffle, check, integer } = require('./tornei.cjs');
-const { plan, superMove } = require('./public/formato-rissa.js');
+const { plan, superMove, waveFrames } = require('./public/formato-rissa.js');
 function validatePicks(picks, bots) {
   check(
     Array.isArray(picks) &&
@@ -121,7 +121,7 @@ class Rissa {
     this.order = shuffle(this.people);
     this.order.forEach((f, i) => {
       const wave = Math.floor(i / batch);
-      f.enter = wave * 270;
+      f.enter = wave * waveFrames;
       Object.assign(
         f,
         spawn(i % batch, Math.min(batch, all.length - wave * batch), this.waves ? wave : null),
@@ -204,6 +204,7 @@ class Rissa {
     this.edge = minmax((time - 4500) * 0.112, 0, 555);
     // Aggiorna prima tutti i timer. Anche chi entra per ultimo è già al sicuro.
     const pressure = new Map();
+    const attacks = [];
     for (const f of active) {
       if (time === Math.max(1, f.enter)) {
         f.think = time + SHIELD + 18 + Math.floor(Math.random() * 40);
@@ -269,7 +270,7 @@ class Rissa {
       f.x = minmax(f.x, 65, 1215);
       f.y = minmax(f.y, 278, 618);
       if (this.edge > 0 && (f.x < this.edge || f.x > 1280 - this.edge) && time % 9 === 0) {
-        f.hp -= 11;
+        f.hp = Math.max(0, f.hp - 11);
         if (f.hp <= 0) {
           this.out(f);
           continue;
@@ -309,7 +310,15 @@ class Rissa {
         f.protected = f.inv = 25;
       }
       this.event(f, type, f.dir);
-      for (const o of near) {
+      attacks.push({ f, type, range, width, damage, force });
+    }
+    // Parate, scatti e invulnerabilità devono valere per tutti nello stesso frame.
+    // Ruotiamo la precedenza dei contatti per non privilegiare il primo iscritto.
+    for (let i = 0; i < attacks.length; i++) {
+      const { f, type, range, width, damage, force } = attacks[(i + time) % attacks.length];
+      if (f.dead || f.stun) continue;
+      for (const o of active) {
+        if (o === f || o.dead) continue;
         if (type === 'ult') {
           const d = Math.hypot(f.x - o.x, (f.y - o.y) * superMove.depth);
           if (d > range) continue;
@@ -326,7 +335,7 @@ class Rissa {
     const left = this.people.filter((p) => !p.dead);
     if (left.length <= 1 || time >= 9000) {
       this.finished = true;
-      this.ranking = this.people
+      this.ranking = this.order
         .slice()
         .sort((a, b) => (b.dead || 1e9) - (a.dead || 1e9) || b.hp - a.hp || b.kills - a.kills)
         .map((f) => f.i);

@@ -109,7 +109,9 @@ function buildMoves(ch) {
   const L = ch.look,
     legs = L.thigh + L.shin,
     sh = legs + L.torsoH - 12,
-    reach = L.upper + L.fore + L.fist;
+    // La caricatura non deve decidere la priorità a parità di distanza.
+    offset = L.torsoW * 0.15,
+    reach = Math.min(73, Math.max(72, L.upper + L.fore + L.fist + offset)) - offset;
   const m = {
     punch: {
       s: 4,
@@ -120,7 +122,7 @@ function buildMoves(ch) {
       stun: 16,
       pow: 'light',
       anim: 'punch',
-      box: { x: L.torsoW * 0.15, y: -sh - 24, w: reach, h: 42 },
+      box: { x: offset, y: -sh - 24, w: reach, h: 42 },
       chain: ['punch', 'kick', 'special'],
     },
     kick: {
@@ -132,7 +134,7 @@ function buildMoves(ch) {
       stun: 20,
       pow: 'medium',
       anim: 'kick',
-      box: { x: L.torsoW * 0.15, y: -legs - 18, w: legs + L.foot + 8, h: 44 },
+      box: { x: offset, y: -legs - 18, w: legs + L.foot + 8, h: 44 },
       chain: ['special'],
     },
     airPunch: {
@@ -162,16 +164,17 @@ function buildMoves(ch) {
   };
   const p = ch.stats.forza,
     id = ch.id;
-  m.punch.dmg = 28 + p * 5 + (id === 'schmid' ? 6 : 0);
-  m.kick.dmg = 40 + p * 6 + (id === 'mutinelli' ? 20 : 0);
+  m.punch.dmg =
+    28 +
+    p * 5 +
+    ({ schmid: 6, licitra: 7, milanovski: 10, cassano: 4, cianciosi: -7, miotto: -2 }[id] || 0);
+  m.kick.dmg = 40 + p * 6 + (id === 'mutinelli' ? 8 : id === 'milanovski' ? 5 : 0);
   m.airPunch.dmg = 32 + p * 4;
-  m.airKick.dmg = 42 + p * 5 + (id === 'mutinelli' ? 20 : 0);
+  m.airKick.dmg = 42 + p * 5 + (id === 'mutinelli' ? 12 : 0);
   for (const a of Object.values(m)) {
-    if (id === 'salsa') {
-      a.dmg = Math.round(a.dmg * 1.1);
-      a.r += 3;
-    }
-    if (id === 'milanovski') a.r -= 2;
+    if (id === 'salsa') a.dmg = Math.round(a.dmg * 1.15);
+    // Il pugno deve lasciare una finestra di parata anche contro il muro.
+    if (id === 'milanovski' && a !== m.punch) a.r -= 2;
   }
   m.special = Object.assign({}, SPECIALS[ch.special]);
   return m;
@@ -891,7 +894,7 @@ class AICtrl {
       L = this.L,
       id = me.ch.id;
     const rush = ['mutinelli', 'cianciosi'].includes(id),
-      useSp = id !== 'cassano' || opp.meter > 60;
+      useSp = id !== 'cassano' || opp.meter > 25;
     if (opp.state === 'ult' && me.grounded && ['idle', 'walk'].includes(me.state)) {
       if (opp.ch.id === 'schmid') {
         o[me.x > 640 ? 'left' : 'right'] = true;
@@ -900,10 +903,14 @@ class AICtrl {
       if (
         ((opp.ch.id === 'salsa' && Math.abs(opp.x - me.x) < 400) ||
           (opp.ch.id === 'razzari' && opp.action.u.ph === 2 && opp.y > 100)) &&
-        Math.random() < L.dodge * 0.22
+        this.evadeAction !== opp.action
       ) {
-        o.up = true;
-        return o;
+        // Una decisione per super. Rilanciare il dado ogni frame rende la schivata quasi certa.
+        this.evadeAction = opp.action;
+        if (Math.random() < L.dodge) {
+          o.up = true;
+          return o;
+        }
       }
     }
     this.hist.push({ atk: opp.atkId, active: opp.state === 'attack', x: opp.x });
@@ -919,7 +926,7 @@ class AICtrl {
     if (me.state === 'attack') {
       if (me.hasHit && this.comboTried !== me.atkId) {
         this.comboTried = me.atkId;
-        if (Math.random() < L.combo + (id === 'milanovski' ? 0.23 : rush ? -0.07 : 0) && me.move.chain) {
+        if (Math.random() < L.combo + (rush ? -0.07 : 0) && me.move.chain) {
           const ch = me.move.chain.filter((n) => n !== 'special' || me.cool <= 0);
           const nx =
             me.moveName === 'punch' && me.chain < 1 && Math.random() < 0.5
@@ -1008,7 +1015,13 @@ class AICtrl {
       o.taunt = true;
       return o;
     }
-    if (id === 'milanovski' && dist > 150 && dist < 410 && me.cool <= 0 && Math.random() < 0.032) {
+    if (
+      id === 'milanovski' &&
+      dist > 150 &&
+      dist < 410 &&
+      me.cool <= 0 &&
+      Math.random() < L.special * 1.7
+    ) {
       o.special = true;
       return o;
     }
@@ -1022,15 +1035,18 @@ class AICtrl {
         L.atk *
         (1 + Math.random()) *
         ({
-          cianciosi: 1.32,
-          mutinelli: 1.32,
-          olivari: 1.12,
-          razzari: 0.88,
-          salsa: 0.77,
-          milanovski: 0.62,
-          lescio: 1.35,
-          licitra: 0.86,
-          baldo: 0.9,
+          cianciosi: 0.88 + 0.44 * L.dodge,
+          mutinelli: 1.23,
+          olivari: 1.02,
+          razzari: 0.81,
+          salsa: 1.12 - 0.48 * L.dodge,
+          milanovski: 1.16,
+          cassano: 0.94,
+          rega: 0.93,
+          miotto: 1.07,
+          lescio: 1.1,
+          licitra: 1.02,
+          baldo: 1.04,
         }[id] || 1);
       return o;
     }
@@ -1061,7 +1077,7 @@ class AICtrl {
     if (
       useSp &&
       me.cool <= 0 &&
-      Math.random() < L.special * (id === 'lescio' ? 1.1 : id === 'milanovski' ? 3 : 1)
+      Math.random() < L.special * (id === 'lescio' ? 1.1 : id === 'milanovski' ? 1.5 : 1)
     ) {
       if (me.ch.ranged && dist > 200) o.special = true;
       else if (!me.ch.ranged && dist > 120 && dist < 300) o.special = true;

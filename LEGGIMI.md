@@ -24,7 +24,7 @@ Dopo la registrazione puoi modificare nome e avatar in **Profilo**. Le ultime 25
 
 1. **Posti LAN** indica il massimo di persone, te incluso. Imposta i **Bot fissi** da aggiungere. Apri **Scegli i bot** e tocca i ritratti da riservare. Puoi anche lasciarli tutti casuali. Chi guida la lobby può cambiare i bot prima del via. Il server sorteggia i restanti tra i personaggi liberi, senza doppioni.
 2. Con 5 posti LAN e 3 bot, se arrivano solo 3 persone, **Gioca con chi c’è** avvia una rissa da 6. **Riempi i posti vuoti** porta i bot a 5 per arrivare a 8. **Aspetta tutti** rinvia il timer finché non arrivano gli altri 2 colleghi.
-3. **Ingresso sul ring** fa entrare tutti subito o a ondate ogni 4,5 secondi in ordine casuale. Con ondate da 2 entrano due avversari alla volta. Ognuno combatte per sé.
+3. **Ingresso sul ring** fa entrare tutti subito o a ondate ogni 0,75 secondi in ordine casuale. Con ondate da 2 entrano due avversari alla volta. Ognuno combatte per sé.
 4. La prima scelta di un collega avvia il conto alla rovescia di **15 secondi** quando ci sono abbastanza partecipanti. Se scendete sotto il minimo, il timer si azzera. **Pronto** comunica la tua scelta senza anticipare il via. Allo zero chi non ha scelto riceve un personaggio libero.
 
 In alto leggi i partecipanti totali, i colleghi connessi sul totale partito e il numero di bot. **Sul ring** conta i lottatori in campo, divisi fra umani e bot. Gli altri sono in attesa di entrare o eliminati. Gli spettatori hanno un contatore separato.

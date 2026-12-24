@@ -14,6 +14,8 @@ const FormatoRissa = (() => {
   }
   // Raggi in coordinate di gioco. L'asse verticale è accorciato dalla prospettiva.
   const superMove = { radius: 300, depth: 1.8, core: 150, close: 160, edge: 100 };
-  return { plan, entry, superMove };
+  const waveFrames = 45;
+  const waveLabel = (waveFrames / 60).toFixed(2).replace('.', ',') + ' s';
+  return { plan, entry, superMove, waveFrames, waveLabel };
 })();
 if (typeof module !== 'undefined') module.exports = FormatoRissa;

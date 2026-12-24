@@ -29,3 +29,5 @@ Il server gestisce anche l’accesso ai file di gioco. Pubblicare direttamente l
 ```sh
 node --test
 ```
+
+Per confrontare le mosse esegui `node confronto.cjs 12 342`. Il primo numero fissa le prove per livello e il secondo il seme iniziale. Il comando simula 13.104 duelli con 14 personaggi, sempre a lati invertiti. La colonna «comune» applica le stesse strategie a tutti. Le altre tre usano i livelli della CPU. Ogni colonna riporta le vittorie percentuali, con mezzo punto per i pareggi. I risultati aiutano a individuare gli squilibri e dipendono dallo stile di gioco.

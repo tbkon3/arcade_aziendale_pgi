@@ -42,7 +42,7 @@ test('Ogni formazione da 2 a 14 ha personaggi unici e ingressi sul ring', () => 
       assert.equal(new Set(game.people.map((f) => f.pick)).size, n);
       const spots = new Set();
       game.order.forEach((f, i) => {
-        assert.equal(f.enter, Math.floor(i / size) * 270);
+        assert.equal(f.enter, Math.floor(i / size) * 45);
         assert.ok(f.x >= 65 && f.x <= 1215 && f.y >= 278 && f.y <= 618);
         spots.add([f.enter, f.x, f.y].join('/'));
       });
@@ -94,9 +94,9 @@ test('Tutte le 14 super colpiscono davanti, dietro e nelle corsie adiacenti con 
     [-95, 0],
     [0, 80],
     [0, -80],
-    [225, 0],
+    [-225, 0],
     [300, 0],
-    [301, 0],
+    [-301, 0],
     [0, 168],
   ];
   for (let i = 0; i < roster.length; i++) {
@@ -122,8 +122,8 @@ test('La super supera guardia e recupero dopo il pugno. Scudo, scatto e tregua f
       [0, -80],
       [145, 0],
     ],
-    ([, guard, hurt, spawn, dash, other]) => {
-      guard.guard = true;
+    ([, guard, hurt, spawn, dash, other], inputs) => {
+      inputs.set(guard.uid, 256);
       hurt.inv = 20;
       spawn.enter = 285;
       dash.protected = dash.inv = 12;
@@ -153,4 +153,49 @@ test('La super di un bot fa meno danni e la protezione contro una seconda super 
   a.action = 'ult';
   g.hit(a, b, 160, 20);
   assert.equal(b.hp, 225);
+});
+
+test('Guardia, scatto e super simultanei proteggono indipendentemente dallo slot', () => {
+  for (const index of [0, 1])
+    for (const [attack, defense, damage] of [
+      [16, 256, 4],
+      [128, 512, 0],
+      [128, 128, 0],
+    ]) {
+      const g = new Rissa(players(2), false, format({ lan: 2, bots: 0 }));
+      g.time = 300;
+      const a = g.people[index],
+        b = g.people[1 - index];
+      Object.assign(a, { x: 520, y: 440, mp: 100 });
+      Object.assign(b, { x: 620, y: 440, mp: 100 });
+      g.tick(
+        new Map([
+          [a.uid, attack],
+          [b.uid, defense],
+        ]),
+      );
+      assert.equal(b.hp, 500 - damage);
+      if (defense === 128) {
+        assert.equal(a.ults, 1);
+        assert.equal(b.ults, 1);
+        assert.equal(a.hp, 500);
+      }
+    }
+});
+test('Una doppia eliminazione al bordo chiude la rissa senza punti vita negativi', () => {
+  const g = new Rissa(players(2), false, format({ lan: 2, bots: 0 }));
+  g.time = 8000;
+  for (const f of g.people) Object.assign(f, { hp: 3, x: f.i ? 1100 : 120 });
+  g.tick(
+    new Map([
+      [1, 0],
+      [2, 0],
+    ]),
+  );
+  assert.equal(g.finished, true);
+  assert.deepEqual(
+    g.people.map((f) => f.hp),
+    [0, 0],
+  );
+  assert.equal(new Set(g.ranking).size, 2);
 });

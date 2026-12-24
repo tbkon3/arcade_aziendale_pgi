@@ -671,7 +671,7 @@ function configureRumble() {
       Array.from(
         { length: Math.max(0, total - 2) },
         (_, i) =>
-          `<option value="${i + 2}" ${i + 2 === batch ? 'selected' : ''}>Ondate da ${i + 2} ogni 4,5 s</option>`,
+          `<option value="${i + 2}" ${i + 2 === batch ? 'selected' : ''}>Ondate da ${i + 2} ogni ${FormatoRissa.waveLabel}</option>`,
       ).join('');
     empty.disabled = seats === 1;
     const summary =

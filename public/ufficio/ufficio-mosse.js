@@ -417,7 +417,7 @@ function officeAction(f, o, g, ultimate) {
       if (!ultimate && id === 'cianciosi' && o.grounded && !o.dizzyCD) {
         o.dizzyCD = 230;
         o.set('stun');
-        o.stun = 100;
+        o.stun = 34;
       }
       if (ultimate && id === 'lescio' && dmg === 50) {
         o.set('sleep');
@@ -500,7 +500,8 @@ function officeAction(f, o, g, ultimate) {
         Math.abs(p.x - D.x) < p.r + o.w / 2 &&
         p.y >= o.y - o.hurtH - p.r * 0.6 &&
         p.y <= o.y + p.r * 0.45 &&
-        hit(p.dmg, p.hit, a)
+        // A bruciapelo lo sprite può già aver superato il centro del difensore.
+        hit(p.dmg, p.hit, ultimate ? a : f)
       ) {
         if (p.onHit && o.state !== 'blockstun') p.onHit(p);
         p.done = true;
@@ -665,7 +666,7 @@ function officeAction(f, o, g, ultimate) {
           } else F.vx *= 0.6;
           if (!this.hitDone && t >= 8 && near(150)) {
             this.hitDone = true;
-            hit(70, { heavy: true, word: 'HIYA!', kb: 12, sfx: 'kick' });
+            hit(64, { heavy: true, word: 'HIYA!', kb: 12, sfx: 'kick' });
           }
         },
         pose(t, P) {
@@ -760,7 +761,7 @@ function officeAction(f, o, g, ultimate) {
           g: 0.48,
           vr: 0.12,
           r: 26,
-          dmg: 75,
+          dmg: 78,
           hit: { heavy: true, word: 'CONSEGNATO!', wcol: '#c8995a' },
           onHit: (p) => S.fx.debris(p.x, p.y, 8, '#c8995a'),
           draw: drawWith('box'),
@@ -806,12 +807,12 @@ function officeAction(f, o, g, ultimate) {
         mic: null,
         update(t) {
           if (t === 4) sfx('whoosh');
-          if (t < 17 && D.x - F.x > 295) {
+          if (t < 14 && D.x - F.x > 295) {
             F.vx = 20;
             if (!(t % 3)) ghost();
           } else F.vx = 0;
           const h = handPos(),
-            k = clamp((t - 6) / 14, 0, 1),
+            k = clamp((t - 5) / 11, 0, 1),
             e = 1 - Math.pow(1 - k, 3),
             a = -2.5 + e * 2.7,
             len = 40 + e * 190;
@@ -819,9 +820,9 @@ function officeAction(f, o, g, ultimate) {
             t > 4 && t < 34
               ? { hx: h.x, hy: h.y, x: h.x + Math.cos(a) * len, y: h.y + Math.sin(a) * len, a }
               : null;
-          if (t === 18) {
+          if (t === 15) {
             if (near(300 / sc())) {
-              hit(50, { word: 'PROVA PROVA!', wcol: '#7fe0ff', sfx: 'zap' });
+              hit(75, { word: 'PROVA PROVA!', wcol: '#7fe0ff', sfx: 'zap' });
               S.fx.ring(D.x - 30, GROUND - 120, '#7fe0ff', 10, 90, 16);
             }
           }
@@ -872,7 +873,7 @@ function officeAction(f, o, g, ultimate) {
           y: h.y,
           vx: 16,
           r: 34,
-          dmg: 57,
+          dmg: 52,
           hit: { word: 'ZOOM 8X!', wcol: '#ff790d' },
           draw(c, p) {
             Regia.telecamera(c, p.x, p.y, 0.39);
@@ -890,7 +891,7 @@ function officeAction(f, o, g, ultimate) {
           vx: 14,
           vr: pc ? 0 : 0.5,
           r: 24,
-          dmg: pc ? 70 : 55,
+          dmg: pc ? 64 : 50,
           ret: true,
           hit: pc
             ? { heavy: true, word: 'CTRL+ALT+CANC!', wcol: '#3cff6a' }
@@ -1038,6 +1039,8 @@ function officeAction(f, o, g, ultimate) {
               }
             },
           });
+        // L’ultima slide parte al frame 95. Anche da lontano deve arrivare prima del lancio.
+        if (t === 1) this.finale = Math.max(106, 99 + Math.ceil((D.x - F.x - 90) / 18));
         rain(t, 5, 15, 95, () => {
           shot({
             x: Math.min(D.x - 15, F.x + 60),
@@ -1046,13 +1049,13 @@ function officeAction(f, o, g, ultimate) {
             vy: g.range(-0.7, 0.7),
             vr: 0.2,
             r: 30,
-            dmg: 9,
+            dmg: 10,
             hit: { word: false, stop: 1 },
             draw: drawWith('slide'),
           });
           sfx('whoosh');
         });
-        if (t === 112) {
+        if (t === this.finale) {
           S.fx.text("GRAZIE PER L'ATTENZIONE", W / 2, H / 2 - 60, {
             size: 64,
             color: '#f97316',
@@ -1303,6 +1306,8 @@ function officeAction(f, o, g, ultimate) {
               Palco.larsen(c, clamp(F.x - 164, 160, W - 160), GROUND, o.t);
             },
           });
+        // L’ultima onda (frame 108) deve raggiungere il bersaglio prima del lancio.
+        if (t === 1) this.blast = Math.max(120, 112 + Math.ceil((D.x - F.x - 100) / 15));
         if (t >= 24 && t <= 110 && t % 6 === 0) {
           shot({
             x: Math.min(D.x - 15, F.x + 60),
@@ -1325,8 +1330,8 @@ function officeAction(f, o, g, ultimate) {
           });
           sfx('beam');
         }
-        if (t === 120) hit(60, { heavy: true, launch: 12, word: 'LARSEN!', wcol: '#7fe0ff' });
-        return t > 170;
+        if (t === this.blast) hit(60, { heavy: true, launch: 12, word: 'LARSEN!', wcol: '#7fe0ff' });
+        return t > Math.max(170, this.blast + 18);
       },
     },
     rega: {
@@ -1483,12 +1488,12 @@ COLLEGHI.forEach((c, i) => {
   c.speed = 3.4 + 0.45 * c.stats.velocita;
   c.jumpV = 15 + 0.4 * c.stats.velocita;
   c.ranged = !['mutinelli', 'milanovski', 'cianciosi'].includes(c.id);
-  const s = [10, 12, 10, 10, 8, 10, 10, 14, 10, 10, 18, 10, 10, 10][i];
+  const s = [10, 12, 10, 10, 8, 10, 10, 14, 10, 10, 15, 10, 10, 10][i];
   SPECIALS[c.id] = {
     s,
     a: 4,
-    r: c.id === 'mutinelli' ? 28 : c.id === 'milanovski' ? 10 : 16,
-    cool: [40, 50, 90, 45, 55, 80, 70, 60, 45, 40, 35, 45, 45, 50][i],
+    r: c.id === 'mutinelli' ? 28 : c.id === 'milanovski' ? 8 : 16,
+    cool: [40, 50, 90, 42, 58, 80, 70, 54, 50, 40, 35, 45, 50, 52][i],
     anim: 'throw',
     keepVel: true,
     onFrame(f, o, g, t) {

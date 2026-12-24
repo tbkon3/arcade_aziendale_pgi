@@ -564,8 +564,14 @@ class FightScene {
         break;
     }
     this.contacts = [];
-    f1.update(f2);
-    f2.update(f1);
+    // Iniziativa riproducibile anche nei replay. Si inverte a ogni round.
+    if ((this.initialSeed ^ (this.initialSeed >>> 16) ^ this.round) & 1) {
+      f2.update(f1);
+      f1.update(f2);
+    } else {
+      f1.update(f2);
+      f2.update(f1);
+    }
     for (const args of this.contacts) this.resolveHit(...args);
     this.contacts = null;
     this.props = this.props.filter((p) => {

@@ -77,7 +77,7 @@ function rumbleSummary(m, confirmed) {
   const intro = needed ? 'Con il minimo di giocatori' : 'Se si parte ora';
   const wave =
     target > f.groupSize && f.groupSize
-      ? `Entrano in ${needed ? f.groupSize : first} subito, poi fino a ${f.groupSize} ogni 4,5 s in ordine casuale.`
+      ? `Entrano in ${needed ? f.groupSize : first} subito, poi fino a ${f.groupSize} ogni ${FormatoRissa.waveLabel} in ordine casuale.`
       : 'Entrano tutti insieme.';
   return `<div class="roomStats">
     <div><b>${lan}/${f.lan}</b><span>Collegati in LAN</span></div>
@@ -441,6 +441,8 @@ function draw(now) {
       }
       if (
         !watching &&
+        duelGame?.phase !== 'roundEnd' &&
+        duelGame?.phase !== 'over' &&
         !$board.hidden &&
         (value !== oldMask ||
           (rissa ? value & 704 || (value & 48 && now - lastInput >= 100) : value & 504) ||

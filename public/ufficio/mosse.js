@@ -723,7 +723,7 @@
           } else F.vx *= 0.6;
           if (!this.hitDone && t >= 8 && near(150)) {
             this.hitDone = true;
-            hit(70, { heavy: true, word: 'HIYA!', kb: 12, sfx: 'kick' });
+            hit(64, { heavy: true, word: 'HIYA!', kb: 12, sfx: 'kick' });
           }
         },
         pose(t, P) {
@@ -764,7 +764,7 @@
               sfx('thunder');
               if (Math.abs(p.x - D.x) < 220) {
                 hit(45, { word: 'STORDITO!', wcol: '#ffffff' });
-                D.stun = 100;
+                D.stun = 34;
               }
             }
           },
@@ -819,7 +819,7 @@
           g: 0.48,
           vr: 0.12,
           r: 26,
-          dmg: 75,
+          dmg: 78,
           hit: { heavy: true, word: 'CONSEGNATO!', wcol: '#c8995a' },
           onHit: (p) => S.fx.debris(p.x, p.y, 8, '#c8995a'),
           draw: drawWith('box'),
@@ -866,7 +866,7 @@
         update(t) {
           if (t === 4) sfx('whoosh');
           const h = handPos(),
-            k = clamp((t - 6) / 14, 0, 1),
+            k = clamp((t - 5) / 11, 0, 1),
             e = 1 - Math.pow(1 - k, 3),
             a = -2.5 + e * 2.7,
             len = 40 + e * 190;
@@ -874,9 +874,9 @@
             t > 4 && t < 34
               ? { hx: h.x, hy: h.y, x: h.x + Math.cos(a) * len, y: h.y + Math.sin(a) * len, a }
               : null;
-          if (t === 18) {
+          if (t === 15) {
             if (near(300)) {
-              hit(50, { word: 'PROVA PROVA!', wcol: '#ffffff', sfx: 'zap' });
+              hit(75, { word: 'PROVA PROVA!', wcol: '#ffffff', sfx: 'zap' });
               S.fx.ring(D.x - 30, GROUND - 120, '#ffffff', 10, 90, 16);
             }
           }
@@ -927,7 +927,7 @@
           y: h.y,
           vx: 16,
           r: 34,
-          dmg: 57,
+          dmg: 52,
           hit: { word: 'ZOOM 8X!', wcol: '#ff790d' },
           draw(c, p) {
             Regia.telecamera(c, p.x, p.y, 0.39);
@@ -945,7 +945,7 @@
           vx: 14,
           vr: pc ? 0 : 0.5,
           r: 24,
-          dmg: pc ? 70 : 55,
+          dmg: pc ? 64 : 50,
           ret: true,
           hit: pc
             ? { heavy: true, word: 'CTRL+ALT+CANC!', wcol: '#3cff6a' }
@@ -1094,6 +1094,8 @@
               }
             },
           });
+        // L’ultima slide parte al frame 95. Anche da lontano deve arrivare prima del lancio.
+        if (t === 1) this.finale = Math.max(106, 99 + Math.ceil((D.x - F.x - 90) / 18));
         rain(t, 5, 15, 95, () => {
           shot({
             x: F.x + 60,
@@ -1102,13 +1104,13 @@
             vy: rand(-1.5, 1.5),
             vr: 0.2,
             r: 30,
-            dmg: 9,
+            dmg: 10,
             hit: { word: false, stop: 1 },
             draw: drawWith('slide'),
           });
           sfx('whoosh');
         });
-        if (t === 112) {
+        if (t === this.finale) {
           S.fx.text("GRAZIE PER L'ATTENZIONE", W / 2, H / 2 - 60, {
             size: 64,
             color: '#f97316',
@@ -1351,6 +1353,8 @@
               Palco.larsen(c, clamp(F.x - 164, 160, W - 160), GROUND, o.t);
             },
           });
+        // L’ultima onda (frame 108) deve raggiungere il bersaglio prima del lancio.
+        if (t === 1) this.blast = Math.max(120, 112 + Math.ceil((D.x - F.x - 100) / 15));
         if (t >= 24 && t <= 110 && t % 6 === 0) {
           shot({
             x: F.x + 60,
@@ -1373,8 +1377,8 @@
           });
           sfx('beam');
         }
-        if (t === 120) hit(60, { heavy: true, launch: 12, word: 'LARSEN!', wcol: '#ffffff' });
-        return t > 170;
+        if (t === this.blast) hit(60, { heavy: true, launch: 12, word: 'LARSEN!', wcol: '#ffffff' });
+        return t > Math.max(170, this.blast + 18);
       },
     },
     rega: {
